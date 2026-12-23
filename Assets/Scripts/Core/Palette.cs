@@ -8,16 +8,24 @@ namespace BlobKnight
     /// </summary>
     public static class Palette
     {
+        // Utility neutral values (keeps literal Color.* out of all other scripts)
+        public static readonly Color TintWhite = Hex("#FFFFFF");
+        public static readonly Color EmissionZero = new Color(0f, 0f, 0f, 1f);
+        public static readonly Color TransparentClear = new Color(0f, 0f, 0f, 0f);
+
         // Protagonist (matched to user's yellow round-bellied hero)
         public static readonly Color HeroBody = Hex("#FFDA47");
         public static readonly Color HeroBelly = Hex("#F7EED8");
         public static readonly Color HeroEyeIris = Hex("#92C47C");
         public static readonly Color HeroEyePupil = Hex("#181A1F");
+        public static readonly Color HeroEyeHighlight = Hex("#FFFDF5");
+        public static readonly Color HeroSmile = Hex("#3A2B22");
         public static readonly Color HeroPawDark = Hex("#594B3D");
 
         // Dungeon Architecture
         public static readonly Color FloorPrimary = Hex("#363E52");
         public static readonly Color FloorTileAlt = Hex("#404A61");
+        public static readonly Color FloorMortar = Hex("#282F40");
         public static readonly Color WallPrimary = Hex("#252A38");
         public static readonly Color WallTop = Hex("#1E2230");
         public static readonly Color WallTrim = Hex("#6E655A");
@@ -26,9 +34,12 @@ namespace BlobKnight
 
         // Props & Environment
         public static readonly Color PropWood = Hex("#7C5A43");
+        public static readonly Color PropWoodBand = Hex("#44495C");
         public static readonly Color PropStone = Hex("#535D73");
         public static readonly Color PropMoss = Hex("#4E8B6E");
         public static readonly Color TorchMetal = Hex("#3A363D");
+        public static readonly Color DustMote = Hex("#D4DCEB");
+        public static readonly Color DustPuff = Hex("#6E7891");
 
         // Lighting, Sky & Shadows (never pure black or pure white)
         public static readonly Color ShadowTint = Hex("#1B1F2E");
@@ -44,6 +55,7 @@ namespace BlobKnight
         // Gameplay Accents & Combat Readability
         public static readonly Color AccentEnergy = Hex("#3CE6FF");
         public static readonly Color AccentFire = Hex("#FF9B3D");
+        public static readonly Color AccentFireCore = Hex("#FFF0A8");
         public static readonly Color AccentGold = Hex("#FFD15C");
         public static readonly Color AccentHeal = Hex("#52E082");
 
@@ -75,5 +87,7 @@ namespace BlobKnight
                 return c;
             return new Color(0.95f, 0.85f, 0.35f, 1f);
         }
+
+        public static Color WithAlpha(Color c, float a) => new Color(c.r, c.g, c.b, a);
     }
 }
