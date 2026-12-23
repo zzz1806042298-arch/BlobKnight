@@ -58,6 +58,10 @@ namespace BlobKnight
         public static readonly Color AccentFireCore = Hex("#FFF0A8");
         public static readonly Color AccentGold = Hex("#FFD15C");
         public static readonly Color AccentHeal = Hex("#52E082");
+        public static readonly Color CritGold = Hex("#FFE652");
+        public static readonly Color TelegraphRed = Hex("#FF3B5C");
+        public static readonly Color HitFlashBright = Hex("#FFF7E0");
+        public static readonly Color ShieldGlow = Hex("#63C5FF");
 
         // Weapons
         public static readonly Color WeaponMetal = Hex("#4B556B");

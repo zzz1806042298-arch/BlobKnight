@@ -465,6 +465,8 @@ GameObject:
   - component: {fileID: 1718574797731505240}
   - component: {fileID: 2535196959234924550}
   - component: {fileID: 1517378322693763606}
+  - component: {fileID: 5583617836991572974}
+  - component: {fileID: 7697389447404460187}
   m_Layer: 0
   m_Name: BlobHero
   m_TagString: Player
@@ -480,7 +482,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6019142330206105161}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.98768836, z: 0, w: 0.15643449}
+  m_LocalRotation: {x: 0, y: 0.98768836, z: 0, w: 0.1564345}
   m_LocalPosition: {x: 0, y: 0, z: -0.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -488,7 +490,7 @@ Transform:
   - {fileID: 4296377805687411518}
   - {fileID: 3027940841979383955}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 162, z: 0}
 --- !u!143 &5263942258304854294
 CharacterController:
   m_ObjectHideFlags: 0
@@ -609,6 +611,43 @@ MonoBehaviour:
   bankDeg: 6
   idleBreatheFreq: 0.65
   idleBreatheAmp: 0.028
+--- !u!114 &5583617836991572974
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6019142330206105161}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a42eb1aae7a2ae843b58679ee860256e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BlobKnight.HeroStats
+  maxHp: 6
+  maxShield: 5
+  maxEnergy: 180
+  shieldRegenDelay: 3.2
+  shieldRegenInterval: 0.85
+  postHitInvulnSeconds: 0.55
+--- !u!114 &7697389447404460187
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6019142330206105161}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a3895629099fa6469d80d9513ce2e85, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BlobKnight.HeroCombat
+  autoAimRange: 14.5
+  matMetal: {fileID: 2100000, guid: 68b6eb81267dab04093f578433ce7eb2, type: 2}
+  matGrip: {fileID: 2100000, guid: a83e19dd59561ba44a9b38e014b64c3e, type: 2}
+  matGold: {fileID: 2100000, guid: affdd84bff08c2041931010c67ba511a, type: 2}
+  matEnergyGlow: {fileID: 2100000, guid: f6573be744cfde947b5c993b8b221f4d, type: 2}
+  matFireGlow: {fileID: 2100000, guid: d0e1f6c4305b3b8468f0720fcc2aa1d3, type: 2}
+  matHealGlow: {fileID: 2100000, guid: 061bc5125e2585e4486814e907e90958, type: 2}
 --- !u!1 &6126878240298009406
 GameObject:
   m_ObjectHideFlags: 0

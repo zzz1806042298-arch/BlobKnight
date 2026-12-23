@@ -1,0 +1,209 @@
+using System;
+using UnityEngine;
+
+namespace BlobKnight
+{
+    /// <summary>
+    /// Soul Knight style protagonist vitals: HP, auto-regenerating blue Shield, and Energy (MP),
+    /// plus buff modifier hooks ready for Stage 4 roguelike perks.
+    /// </summary>
+    public class HeroStats : MonoBehaviour
+    {
+        [Header("Base Vitals")]
+        [SerializeField] private int maxHp = 6;
+        [SerializeField] private int maxShield = 5;
+        [SerializeField] private int maxEnergy = 180;
+
+        [Header("Shield Auto-Regen (Soul Knight Signature)")]
+        [SerializeField] private float shieldRegenDelay = 3.2f;
+        [SerializeField] private float shieldRegenInterval = 0.85f;
+        [SerializeField] private float postHitInvulnSeconds = 0.55f;
+
+        private BlobHeroController _controller;
+        private Renderer[] _heroRenderers;
+        private MaterialPropertyBlock _mpb;
+        private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+
+        private int _currentHp;
+        private int _currentShield;
+        private int _currentEnergy;
+        private float _timeSinceDamaged = 10f;
+        private float _shieldRegenTimer;
+        private float _postHitInvulnTimer;
+        private float _flashTimer;
+        private float _passiveEnergyAcc;
+
+        public int MaxHp => maxHp;
+        public int CurrentHp => _currentHp;
+        public int MaxShield => maxShield;
+        public int CurrentShield => _currentShield;
+        public int MaxEnergy => maxEnergy;
+        public int CurrentEnergy => _currentEnergy;
+        public bool IsDead => _currentHp <= 0;
+
+        // Roguelike Buff Modifier Hooks (extended in Stage 4)
+        public float DamageMultiplier { get; set; } = 1f;
+        public float FireRateMultiplier { get; set; } = 1f;
+        public float CritChanceBonus { get; set; } = 0f;
+        public float PickupMagnetRadius { get; set; } = 4.4f;
+
+        public event Action StatsChanged;
+        public event Action<int, bool> Damaged; // amount, hitShieldOnly
+        public event Action ShieldRecharged;
+        public event Action Died;
+
+        private void Awake()
+        {
+            _controller = GetComponent<BlobHeroController>();
+            _heroRenderers = GetComponentsInChildren<Renderer>(true);
+            _mpb = new MaterialPropertyBlock();
+
+            _currentHp = maxHp;
+            _currentShield = maxShield;
+            _currentEnergy = maxEnergy;
+        }
+
+        private void Update()
+        {
+            if (IsDead) return;
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+
+            if (_postHitInvulnTimer > 0f)
+                _postHitInvulnTimer = Mathf.Max(0f, _postHitInvulnTimer - dt);
+
+            if (_flashTimer > 0f)
+            {
+                _flashTimer -= dt;
+                if (_flashTimer <= 0f)
+                    SetHeroEmission(Palette.EmissionZero);
+            }
+
+            // Soul Knight shield regeneration after avoiding damage
+            _timeSinceDamaged += dt;
+            if (_currentShield < maxShield && _timeSinceDamaged >= shieldRegenDelay)
+            {
+                _shieldRegenTimer += dt;
+                if (_shieldRegenTimer >= shieldRegenInterval)
+                {
+                    _shieldRegenTimer -= shieldRegenInterval;
+                    _currentShield = Mathf.Min(maxShield, _currentShield + 1);
+                    ShieldRecharged?.Invoke();
+                    StatsChanged?.Invoke();
+                }
+            }
+
+            // Gentle passive energy recovery so player never gets permanently dry
+            if (_currentEnergy < maxEnergy)
+            {
+                _passiveEnergyAcc += dt * 1.6f;
+                if (_passiveEnergyAcc >= 1f)
+                {
+                    int gain = Mathf.FloorToInt(_passiveEnergyAcc);
+                    _passiveEnergyAcc -= gain;
+                    RestoreEnergy(gain);
+                }
+            }
+        }
+
+        public bool TakeDamage(int amount)
+        {
+            if (IsDead || amount <= 0) return false;
+            if (_postHitInvulnTimer > 0f) return false;
+            if (_controller != null && _controller.IsInvulnerable) return false;
+
+            _timeSinceDamaged = 0f;
+            _shieldRegenTimer = 0f;
+            _postHitInvulnTimer = postHitInvulnSeconds;
+
+            bool shieldAbsorbed;
+            if (_currentShield > 0)
+            {
+                // Soul Knight rule: remaining shield absorbs the hit cleanly without overflow into HP
+                _currentShield = Mathf.Max(0, _currentShield - amount);
+                shieldAbsorbed = true;
+                FlashHero(Palette.ShieldGlow * 0.9f, 0.14f);
+            }
+            else
+            {
+                _currentHp = Mathf.Max(0, _currentHp - amount);
+                shieldAbsorbed = false;
+                FlashHero(Palette.TelegraphRed * 1.15f, 0.18f);
+            }
+
+            Damaged?.Invoke(amount, shieldAbsorbed);
+            StatsChanged?.Invoke();
+
+            if (_currentHp <= 0)
+            {
+                Died?.Invoke();
+                GameLoop.Instance?.Lose();
+            }
+
+            return true;
+        }
+
+        public bool TrySpendEnergy(int cost)
+        {
+            if (cost <= 0) return true;
+            if (_currentEnergy < cost) return false;
+            _currentEnergy -= cost;
+            StatsChanged?.Invoke();
+            return true;
+        }
+
+        public void RestoreEnergy(int amount)
+        {
+            if (amount <= 0) return;
+            int prev = _currentEnergy;
+            _currentEnergy = Mathf.Min(maxEnergy, _currentEnergy + amount);
+            if (_currentEnergy != prev)
+                StatsChanged?.Invoke();
+        }
+
+        public void Heal(int amount)
+        {
+            if (amount <= 0 || IsDead) return;
+            int prev = _currentHp;
+            _currentHp = Mathf.Min(maxHp, _currentHp + amount);
+            if (_currentHp != prev)
+            {
+                FlashHero(Palette.AccentHeal * 0.65f, 0.14f);
+                StatsChanged?.Invoke();
+            }
+        }
+
+        public void UpgradeMaxHp(int bonus)
+        {
+            maxHp += bonus;
+            _currentHp = Mathf.Min(maxHp, _currentHp + bonus);
+            StatsChanged?.Invoke();
+        }
+
+        public void UpgradeMaxShield(int bonus)
+        {
+            maxShield += bonus;
+            _currentShield = Mathf.Min(maxShield, _currentShield + bonus);
+            StatsChanged?.Invoke();
+        }
+
+        private void FlashHero(Color col, float duration)
+        {
+            _flashTimer = duration;
+            SetHeroEmission(col);
+        }
+
+        private void SetHeroEmission(Color col)
+        {
+            if (_heroRenderers == null) return;
+            for (int i = 0; i < _heroRenderers.Length; i++)
+            {
+                Renderer r = _heroRenderers[i];
+                if (r == null || r is ParticleSystemRenderer) continue;
+                r.GetPropertyBlock(_mpb);
+                _mpb.SetColor(EmissionId, col);
+                r.SetPropertyBlock(_mpb);
+            }
+        }
+    }
+}
