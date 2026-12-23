@@ -1,0 +1,79 @@
+using UnityEngine;
+
+namespace BlobKnight
+{
+    /// <summary>
+    /// Single source of truth for the Blob Knight cel-shaded dungeon color palette.
+    /// Derived from the cute butter-yellow hero turnaround and a cool slate dungeon backdrop.
+    /// </summary>
+    public static class Palette
+    {
+        // Protagonist (matched to user's yellow round-bellied hero)
+        public static readonly Color HeroBody = Hex("#FFDA47");
+        public static readonly Color HeroBelly = Hex("#F7EED8");
+        public static readonly Color HeroEyeIris = Hex("#92C47C");
+        public static readonly Color HeroEyePupil = Hex("#181A1F");
+        public static readonly Color HeroPawDark = Hex("#594B3D");
+
+        // Dungeon Architecture
+        public static readonly Color FloorPrimary = Hex("#363E52");
+        public static readonly Color FloorTileAlt = Hex("#404A61");
+        public static readonly Color WallPrimary = Hex("#252A38");
+        public static readonly Color WallTop = Hex("#1E2230");
+        public static readonly Color WallTrim = Hex("#6E655A");
+        public static readonly Color DoorLocked = Hex("#B84A4A");
+        public static readonly Color DoorOpen = Hex("#4E8B6E");
+
+        // Props & Environment
+        public static readonly Color PropWood = Hex("#7C5A43");
+        public static readonly Color PropStone = Hex("#535D73");
+        public static readonly Color PropMoss = Hex("#4E8B6E");
+        public static readonly Color TorchMetal = Hex("#3A363D");
+
+        // Lighting, Sky & Shadows (never pure black or pure white)
+        public static readonly Color ShadowTint = Hex("#1B1F2E");
+        public static readonly Color RimTint = Hex("#FFF4D4");
+        public static readonly Color KeyLightWarm = Hex("#FFE8C8");
+        public static readonly Color AmbientSky = Hex("#5B6B8C");
+        public static readonly Color AmbientEquator = Hex("#3D455A");
+        public static readonly Color AmbientGround = Hex("#26212C");
+        public static readonly Color SkyTop = Hex("#1D2338");
+        public static readonly Color SkyHorizon = Hex("#35405C");
+        public static readonly Color SkyBottom = Hex("#161A29");
+
+        // Gameplay Accents & Combat Readability
+        public static readonly Color AccentEnergy = Hex("#3CE6FF");
+        public static readonly Color AccentFire = Hex("#FF9B3D");
+        public static readonly Color AccentGold = Hex("#FFD15C");
+        public static readonly Color AccentHeal = Hex("#52E082");
+
+        // Weapons
+        public static readonly Color WeaponMetal = Hex("#4B556B");
+        public static readonly Color WeaponGrip = Hex("#6B4C38");
+        public static readonly Color WeaponGold = Hex("#F0B84B");
+
+        // Enemies (distinct hues against cool slate floor and yellow hero)
+        public static readonly Color EnemySlime = Hex("#E05263");
+        public static readonly Color EnemySlimeCore = Hex("#FF8A96");
+        public static readonly Color EnemyRanger = Hex("#9B6BFF");
+        public static readonly Color EnemyCharger = Hex("#FF7A38");
+        public static readonly Color EnemyBullet = Hex("#FF4D6D");
+        public static readonly Color EnemyBoss = Hex("#C93B5B");
+
+        // UI Theme
+        public static readonly Color UiPanelBg = Hex("#1C2030");
+        public static readonly Color UiPanelBorder = Hex("#475370");
+        public static readonly Color UiTextLight = Hex("#FAF3E0");
+        public static readonly Color UiTextMuted = Hex("#A9B4CC");
+        public static readonly Color UiHealth = Hex("#F25C66");
+        public static readonly Color UiShield = Hex("#5BB8FF");
+        public static readonly Color UiEnergy = Hex("#3CE6FF");
+
+        public static Color Hex(string hex)
+        {
+            if (ColorUtility.TryParseHtmlString(hex, out Color c))
+                return c;
+            return new Color(0.95f, 0.85f, 0.35f, 1f);
+        }
+    }
+}
