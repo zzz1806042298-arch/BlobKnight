@@ -63,10 +63,18 @@ namespace BlobKnight
         public static readonly Color HitFlashBright = Hex("#FFF7E0");
         public static readonly Color ShieldGlow = Hex("#63C5FF");
 
-        // Weapons
+        // Weapons & Fun Roguelike Props
         public static readonly Color WeaponMetal = Hex("#4B556B");
         public static readonly Color WeaponGrip = Hex("#6B4C38");
         public static readonly Color WeaponGold = Hex("#F0B84B");
+        public static readonly Color FishBlue = Hex("#5EA4D9");
+        public static readonly Color FishBelly = Hex("#DCE8F2");
+        public static readonly Color BananaGold = Hex("#FFE14D");
+        public static readonly Color PortalViolet = Hex("#B66BFF");
+        public static readonly Color ChestGold = Hex("#F5B841");
+        public static readonly Color ChestWood = Hex("#6B422B");
+        public static readonly Color BuffCardBg = Hex("#242B42");
+        public static readonly Color BuffCardHighlight = Hex("#3A466B");
 
         // Enemies (distinct hues against cool slate floor and yellow hero)
         public static readonly Color EnemySlime = Hex("#E05263");

@@ -55,12 +55,12 @@ namespace BlobKnight
             _collected = false;
 
             float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-            float dist = UnityEngine.Random.Range(0.75f, 1.85f);
+            float dist = UnityEngine.Random.Range(0.65f, 1.45f);
             _dropStart = origin + new Vector3(0f, 0.45f, 0f);
             _dropTarget = new Vector3(
-                Mathf.Clamp(origin.x + Mathf.Cos(angle) * dist, -9.8f, 9.8f),
+                origin.x + Mathf.Cos(angle) * dist,
                 0.38f,
-                Mathf.Clamp(origin.z + Mathf.Sin(angle) * dist, -6.8f, 6.8f));
+                origin.z + Mathf.Sin(angle) * dist);
 
             transform.position = _dropStart;
 

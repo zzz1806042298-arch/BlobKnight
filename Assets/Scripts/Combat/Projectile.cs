@@ -1,11 +1,12 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace BlobKnight
 {
     /// <summary>
-    /// Pooled cel-shaded glowing projectile used by both the hero and ranged dungeon enemies.
-    /// Uses continuous sphere-sweep checks so fast bullets never tunnel through pillars or targets.
+    /// Pooled cel-shaded glowing projectile supporting Soul Knight roguelike modifiers:
+    /// wall ricochet bouncing, multi-enemy piercing, and explosive AoE splash!
     /// </summary>
     public class Projectile : MonoBehaviour
     {
@@ -24,10 +25,17 @@ namespace BlobKnight
         private bool _fromPlayer;
         private float _lifeRemaining;
         private float _radius;
+        private int _bouncesLeft;
+        private int _pierceLeft;
+        private float _splashRadius;
         private Color _tint;
         private bool _active;
 
-        private readonly RaycastHit[] _hits = new RaycastHit[8];
+        private readonly RaycastHit[] _hits = new RaycastHit[10];
+        private readonly HashSet<EnemyBase> _hitEnemies = new HashSet<EnemyBase>();
+
+        public bool FromPlayer => _fromPlayer;
+        public bool IsActive => _active;
 
         private void Awake()
         {
@@ -38,7 +46,8 @@ namespace BlobKnight
         public void Launch(
             Vector3 startPos, Vector3 dir, float speed, int damage, bool isCrit,
             float knockback, bool fromPlayer, float scale, Color color,
-            float maxLifetime, Action<Projectile> onRelease)
+            float maxLifetime, Action<Projectile> onRelease,
+            int bounces = 0, int pierce = 0, float splashRadius = 0f)
         {
             _releaseCallback = onRelease;
             dir.y = 0f;
@@ -50,8 +59,12 @@ namespace BlobKnight
             _fromPlayer = fromPlayer;
             _lifeRemaining = maxLifetime;
             _radius = Mathf.Max(0.14f, scale * 0.55f);
+            _bouncesLeft = Mathf.Max(0, bounces);
+            _pierceLeft = Mathf.Max(0, pierce);
+            _splashRadius = Mathf.Max(0f, splashRadius);
             _tint = color;
             _active = true;
+            _hitEnemies.Clear();
 
             transform.position = startPos;
             transform.rotation = Quaternion.LookRotation(_direction, Vector3.up);
@@ -66,6 +79,11 @@ namespace BlobKnight
             }
 
             gameObject.SetActive(true);
+        }
+
+        public void ForceDestroyBySkill()
+        {
+            Despawn(true, transform.position);
         }
 
         private void Update()
@@ -96,12 +114,12 @@ namespace BlobKnight
                 Collider col = _hits[i].collider;
                 if (col == null) continue;
 
-                // Ignore unrelated triggers like pickups or hero pickup sphere
                 if (col.isTrigger)
                 {
-                    if (_fromPlayer && col.GetComponentInParent<EnemyBase>() != null)
+                    if (_fromPlayer)
                     {
-                        if (_hits[i].distance < closestDist)
+                        var e = col.GetComponentInParent<EnemyBase>();
+                        if (e != null && !_hitEnemies.Contains(e) && _hits[i].distance < closestDist)
                         {
                             closestDist = _hits[i].distance;
                             bestHit = _hits[i];
@@ -111,11 +129,17 @@ namespace BlobKnight
                     continue;
                 }
 
-                // Ignore own faction solid colliders
                 if (_fromPlayer && col.GetComponentInParent<BlobHeroController>() != null)
                     continue;
                 if (!_fromPlayer && col.GetComponentInParent<EnemyBase>() != null)
                     continue;
+
+                if (_fromPlayer)
+                {
+                    var e = col.GetComponentInParent<EnemyBase>();
+                    if (e != null && _hitEnemies.Contains(e))
+                        continue;
+                }
 
                 if (_hits[i].distance < closestDist)
                 {
@@ -135,7 +159,19 @@ namespace BlobKnight
                     EnemyBase enemy = hitCol.GetComponentInParent<EnemyBase>();
                     if (enemy != null)
                     {
+                        _hitEnemies.Add(enemy);
                         enemy.TakeDamage(_damage, _isCrit, _direction * _knockback, hitPoint);
+                        if (_splashRadius > 0.1f)
+                            ApplySplashDamage(hitPoint, enemy);
+
+                        if (_pierceLeft > 0)
+                        {
+                            _pierceLeft--;
+                            CombatPoolManager.Instance?.PlayHitSparks(hitPoint, _tint, 6);
+                            transform.position += _direction * (stepDist + 0.25f);
+                            return;
+                        }
+
                         Despawn(true, hitPoint);
                         return;
                     }
@@ -157,12 +193,53 @@ namespace BlobKnight
                     }
                 }
 
-                // Hit a dungeon wall, pillar, or crate
+                // Hit wall or pillar: ricochet bounce if bounces remaining!
+                if (_bouncesLeft > 0)
+                {
+                    _bouncesLeft--;
+                    Vector3 normal = bestHit.normal;
+                    normal.y = 0f;
+                    if (normal.sqrMagnitude < 0.001f) normal = -_direction;
+                    normal.Normalize();
+                    _direction = Vector3.Reflect(_direction, normal).normalized;
+                    transform.position = hitPoint + normal * (_radius + 0.08f);
+                    transform.rotation = Quaternion.LookRotation(_direction, Vector3.up);
+                    _hitEnemies.Clear(); // bounced bullet can hit enemies on the rebound!
+                    CombatPoolManager.Instance?.PlayHitSparks(hitPoint, _tint, 6);
+                    CombatAudio.Instance?.PlayUiClick();
+                    return;
+                }
+
+                if (_fromPlayer && _splashRadius > 0.1f)
+                    ApplySplashDamage(hitPoint, null);
+
                 Despawn(true, hitPoint);
                 return;
             }
 
             transform.position += _direction * stepDist;
+        }
+
+        private void ApplySplashDamage(Vector3 center, EnemyBase alreadyHit)
+        {
+            CombatPoolManager.Instance?.PlayHitSparks(center, Palette.AccentFire, 18);
+            CombatFeedback.Instance?.Shake(0.18f);
+
+            int splashDmg = Mathf.Max(6, Mathf.RoundToInt(_damage * 0.65f));
+            var list = WaveArenaManager.ActiveEnemies;
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                if (i >= list.Count) continue;
+                EnemyBase e = list[i];
+                if (e == null || e.IsDead || e == alreadyHit) continue;
+                Vector3 delta = e.transform.position - center;
+                delta.y = 0f;
+                if (delta.magnitude <= _splashRadius)
+                {
+                    Vector3 pushDir = delta.sqrMagnitude > 0.01f ? delta.normalized : _direction;
+                    e.TakeDamage(splashDmg, false, pushDir * (_knockback * 0.8f), e.transform.position);
+                }
+            }
         }
 
         private void Despawn(bool spawnImpactVfx, Vector3? impactPoint = null)

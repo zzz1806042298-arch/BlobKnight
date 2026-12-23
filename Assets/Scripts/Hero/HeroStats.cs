@@ -1,21 +1,22 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace BlobKnight
 {
     /// <summary>
-    /// Soul Knight style protagonist vitals: HP, auto-regenerating blue Shield, and Energy (MP),
-    /// plus buff modifier hooks ready for Stage 4 roguelike perks.
+    /// Soul Knight style protagonist vitals + rich roguelike buff modifiers
+    /// (multishot, ricochet bounces, piercing, explosive crits, dash nova, loot magnet).
     /// </summary>
     public class HeroStats : MonoBehaviour
     {
         [Header("Base Vitals")]
         [SerializeField] private int maxHp = 6;
         [SerializeField] private int maxShield = 5;
-        [SerializeField] private int maxEnergy = 180;
+        [SerializeField] private int maxEnergy = 200;
 
         [Header("Shield Auto-Regen (Soul Knight Signature)")]
-        [SerializeField] private float shieldRegenDelay = 3.2f;
+        [SerializeField] private float shieldRegenDelay = 3.1f;
         [SerializeField] private float shieldRegenInterval = 0.85f;
         [SerializeField] private float postHitInvulnSeconds = 0.55f;
 
@@ -41,14 +42,23 @@ namespace BlobKnight
         public int CurrentEnergy => _currentEnergy;
         public bool IsDead => _currentHp <= 0;
 
-        // Roguelike Buff Modifier Hooks (extended in Stage 4)
+        // Roguelike Buff Modifier Properties
         public float DamageMultiplier { get; set; } = 1f;
         public float FireRateMultiplier { get; set; } = 1f;
         public float CritChanceBonus { get; set; } = 0f;
-        public float PickupMagnetRadius { get; set; } = 4.4f;
+        public float PickupMagnetRadius { get; set; } = 4.6f;
+        public int BonusProjectiles { get; set; } = 0;
+        public int BonusBounces { get; set; } = 0;
+        public int BonusPierce { get; set; } = 0;
+        public bool ExplosiveCrits { get; set; } = false;
+        public bool DashShootsNova { get; set; } = false;
+        public bool DoubleCoins { get; set; } = false;
+        public int KillEnergyBonus { get; set; } = 0;
+        public float ShieldRegenSpeedMult { get; set; } = 1f;
+        public List<string> ActiveBuffNames { get; } = new List<string>();
 
         public event Action StatsChanged;
-        public event Action<int, bool> Damaged; // amount, hitShieldOnly
+        public event Action<int, bool> Damaged;
         public event Action ShieldRecharged;
         public event Action Died;
 
@@ -79,24 +89,25 @@ namespace BlobKnight
                     SetHeroEmission(Palette.EmissionZero);
             }
 
-            // Soul Knight shield regeneration after avoiding damage
+            float effectiveDelay = shieldRegenDelay / Mathf.Max(0.5f, ShieldRegenSpeedMult);
+            float effectiveInterval = shieldRegenInterval / Mathf.Max(0.5f, ShieldRegenSpeedMult);
+
             _timeSinceDamaged += dt;
-            if (_currentShield < maxShield && _timeSinceDamaged >= shieldRegenDelay)
+            if (_currentShield < maxShield && _timeSinceDamaged >= effectiveDelay)
             {
                 _shieldRegenTimer += dt;
-                if (_shieldRegenTimer >= shieldRegenInterval)
+                if (_shieldRegenTimer >= effectiveInterval)
                 {
-                    _shieldRegenTimer -= shieldRegenInterval;
+                    _shieldRegenTimer -= effectiveInterval;
                     _currentShield = Mathf.Min(maxShield, _currentShield + 1);
                     ShieldRecharged?.Invoke();
                     StatsChanged?.Invoke();
                 }
             }
 
-            // Gentle passive energy recovery so player never gets permanently dry
             if (_currentEnergy < maxEnergy)
             {
-                _passiveEnergyAcc += dt * 1.6f;
+                _passiveEnergyAcc += dt * 1.8f;
                 if (_passiveEnergyAcc >= 1f)
                 {
                     int gain = Mathf.FloorToInt(_passiveEnergyAcc);
@@ -119,7 +130,6 @@ namespace BlobKnight
             bool shieldAbsorbed;
             if (_currentShield > 0)
             {
-                // Soul Knight rule: remaining shield absorbs the hit cleanly without overflow into HP
                 _currentShield = Mathf.Max(0, _currentShield - amount);
                 shieldAbsorbed = true;
                 FlashHero(Palette.ShieldGlow * 0.9f, 0.14f);
@@ -173,6 +183,13 @@ namespace BlobKnight
             }
         }
 
+        public void RefillShield()
+        {
+            _currentShield = maxShield;
+            FlashHero(Palette.ShieldGlow * 0.7f, 0.16f);
+            StatsChanged?.Invoke();
+        }
+
         public void UpgradeMaxHp(int bonus)
         {
             maxHp += bonus;
@@ -183,7 +200,14 @@ namespace BlobKnight
         public void UpgradeMaxShield(int bonus)
         {
             maxShield += bonus;
-            _currentShield = Mathf.Min(maxShield, _currentShield + bonus);
+            _currentShield = maxShield;
+            StatsChanged?.Invoke();
+        }
+
+        public void NotifyBuffAdded(string buffTitle)
+        {
+            ActiveBuffNames.Add(buffTitle);
+            FlashHero(Palette.HeroBody * 0.85f, 0.22f);
             StatsChanged?.Invoke();
         }
 

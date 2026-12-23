@@ -642,12 +642,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BlobKnight.HeroCombat
   autoAimRange: 14.5
+  skillCooldownDuration: 6
   matMetal: {fileID: 2100000, guid: 68b6eb81267dab04093f578433ce7eb2, type: 2}
   matGrip: {fileID: 2100000, guid: a83e19dd59561ba44a9b38e014b64c3e, type: 2}
   matGold: {fileID: 2100000, guid: affdd84bff08c2041931010c67ba511a, type: 2}
   matEnergyGlow: {fileID: 2100000, guid: f6573be744cfde947b5c993b8b221f4d, type: 2}
   matFireGlow: {fileID: 2100000, guid: d0e1f6c4305b3b8468f0720fcc2aa1d3, type: 2}
   matHealGlow: {fileID: 2100000, guid: 061bc5125e2585e4486814e907e90958, type: 2}
+  matFishBlue: {fileID: 2100000, guid: ca5aa1a41ac778348a47bfbf076d9873, type: 2}
+  matFishBelly: {fileID: 2100000, guid: 711cd0865a329a04bacd509c6a61e8f9, type: 2}
+  matPortalViolet: {fileID: 2100000, guid: 682e832118099fd47848ef4ac428d63f, type: 2}
 --- !u!1 &6126878240298009406
 GameObject:
   m_ObjectHideFlags: 0

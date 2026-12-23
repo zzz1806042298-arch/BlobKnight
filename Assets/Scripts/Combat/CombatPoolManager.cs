@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Pool;
@@ -6,7 +7,8 @@ using UnityEngine.Pool;
 namespace BlobKnight
 {
     /// <summary>
-    /// Zero-GC ObjectPool manager for projectiles, pickups, floating combat popups, and pooled particle bursts.
+    /// Zero-GC ObjectPool manager for projectiles (with active tracking for skill bullet-clear),
+    /// pickups, floating combat popups, and pooled particle bursts.
     /// </summary>
     public class CombatPoolManager : MonoBehaviour
     {
@@ -21,6 +23,8 @@ namespace BlobKnight
         private ObjectPool<Projectile> _projectilePool;
         private ObjectPool<PickupItem> _pickupPool;
         private ObjectPool<FloatingTextPopup> _popupPool;
+        private readonly List<Projectile> _activeProjectiles = new List<Projectile>();
+
         private ParticleSystem _sharedBurstPs;
         private ParticleSystem _sharedMilestonePs;
         private Coroutine _collectorPopRoutine;
@@ -41,21 +45,25 @@ namespace BlobKnight
 
             _projectilePool = new ObjectPool<Projectile>(
                 createFunc: CreateProjectile,
-                actionOnRelease: p => p.gameObject.SetActive(false),
-                defaultCapacity: 48,
-                maxSize: 200);
+                actionOnRelease: p =>
+                {
+                    _activeProjectiles.Remove(p);
+                    p.gameObject.SetActive(false);
+                },
+                defaultCapacity: 64,
+                maxSize: 260);
 
             _pickupPool = new ObjectPool<PickupItem>(
                 createFunc: CreatePickup,
                 actionOnRelease: p => p.gameObject.SetActive(false),
-                defaultCapacity: 24,
-                maxSize: 100);
+                defaultCapacity: 32,
+                maxSize: 120);
 
             _popupPool = new ObjectPool<FloatingTextPopup>(
                 createFunc: CreatePopup,
                 actionOnRelease: p => p.gameObject.SetActive(false),
-                defaultCapacity: 24,
-                maxSize: 80);
+                defaultCapacity: 28,
+                maxSize: 90);
 
             BuildSharedParticleSystems();
         }
@@ -67,11 +75,34 @@ namespace BlobKnight
 
         public Projectile SpawnProjectile(
             Vector3 startPos, Vector3 dir, float speed, int damage, bool isCrit,
-            float knockback, bool fromPlayer, float scale, Color color, float maxLife = 2.4f)
+            float knockback, bool fromPlayer, float scale, Color color, float maxLife = 2.6f,
+            int bounces = 0, int pierce = 0, float splashRadius = 0f)
         {
             Projectile p = _projectilePool.Get();
-            p.Launch(startPos, dir, speed, damage, isCrit, knockback, fromPlayer, scale, color, maxLife, item => _projectilePool.Release(item));
+            _activeProjectiles.Add(p);
+            p.Launch(startPos, dir, speed, damage, isCrit, knockback, fromPlayer, scale, color, maxLife,
+                item => _projectilePool.Release(item), bounces, pierce, splashRadius);
             return p;
+        }
+
+        public int ClearEnemyProjectilesInRadius(Vector3 center, float radius)
+        {
+            int cleared = 0;
+            float rSq = radius * radius;
+            for (int i = _activeProjectiles.Count - 1; i >= 0; i--)
+            {
+                if (i >= _activeProjectiles.Count) continue;
+                Projectile p = _activeProjectiles[i];
+                if (p == null || !p.IsActive || p.FromPlayer) continue;
+                Vector3 d = p.transform.position - center;
+                d.y = 0f;
+                if (d.sqrMagnitude <= rSq)
+                {
+                    p.ForceDestroyBySkill();
+                    cleared++;
+                }
+            }
+            return cleared;
         }
 
         public PickupItem SpawnPickup(Vector3 pos, PickupKind kind, int value, Transform hero, HeroStats stats)
@@ -103,8 +134,8 @@ namespace BlobKnight
         {
             if (_sharedMilestonePs == null) return;
             _sharedMilestonePs.transform.position = worldPos + new Vector3(0f, 0.8f, 0f);
-            Color[] colors = { Palette.HeroBody, Palette.AccentEnergy, Palette.AccentFire, Palette.AccentHeal };
-            for (int i = 0; i < 40; i++)
+            Color[] colors = { Palette.HeroBody, Palette.AccentEnergy, Palette.AccentFire, Palette.AccentHeal, Palette.PortalViolet };
+            for (int i = 0; i < 42; i++)
             {
                 var ep = new ParticleSystem.EmitParams
                 {
@@ -182,7 +213,6 @@ namespace BlobKnight
 
         private void BuildSharedParticleSystems()
         {
-            // 1. Pooled hit/death/pickup burst emitter
             var burstGo = new GameObject("PooledHitSparks");
             burstGo.transform.SetParent(transform, false);
             _sharedBurstPs = burstGo.AddComponent<ParticleSystem>();
@@ -195,7 +225,7 @@ namespace BlobKnight
             main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.28f);
             main.gravityModifier = 0.65f;
             main.startColor = Palette.AccentEnergy;
-            main.maxParticles = 240;
+            main.maxParticles = 280;
 
             var em = _sharedBurstPs.emission;
             em.enabled = false;
@@ -211,7 +241,6 @@ namespace BlobKnight
             if (particleMaterial != null)
                 burstGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = particleMaterial;
 
-            // 2. Pooled celebratory milestone confetti emitter
             var confGo = new GameObject("PooledMilestoneConfetti");
             confGo.transform.SetParent(transform, false);
             _sharedMilestonePs = confGo.AddComponent<ParticleSystem>();
@@ -224,7 +253,7 @@ namespace BlobKnight
             cMain.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.30f);
             cMain.gravityModifier = 1.15f;
             cMain.startColor = Palette.HeroBody;
-            cMain.maxParticles = 120;
+            cMain.maxParticles = 140;
 
             var cEm = _sharedMilestonePs.emission;
             cEm.enabled = false;
