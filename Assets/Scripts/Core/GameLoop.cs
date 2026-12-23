@@ -17,18 +17,20 @@ namespace BlobKnight
     }
 
     /// <summary>
-    /// Single owner of run state, dungeon floor progression, coins, kills, buff-choice pause, and restarts.
+    /// Single owner of run state (Ready=Title, Running=Playing, ChoosingBuff, Paused, Won/Lost=Ended),
+    /// multi-stage progression, coins, kills, restarts, and live-profile milestone hooks.
     /// </summary>
     public class GameLoop : MonoBehaviour
     {
         public static GameLoop Instance { get; private set; }
 
         [Header("Run Configuration")]
-        [SerializeField] private bool autoStartOnPlay = true;
+        [SerializeField] private bool autoStartOnPlay = false;
 
         public RunState State { get; private set; } = RunState.Ready;
+        public int SelectedStartFloor { get; private set; } = 1;
         public int CurrentFloor { get; private set; } = 1;
-        public string CurrentGoalText { get; private set; } = "探索地牢 · 击败史莱姆大王";
+        public string CurrentGoalText { get; private set; } = "第 1 关 · 幽蓝古堡";
         public int Kills { get; private set; }
         public int Coins { get; private set; }
         public float RunElapsedSeconds { get; private set; }
@@ -37,8 +39,11 @@ namespace BlobKnight
         public event Action<RunState> StateChanged;
         public event Action<string> GoalTextChanged;
         public event Action StatsChanged;
+        public event Action<int> SelectedStageChanged;
         public event Action<List<RoguelikeBuffData>> BuffChoiceOpened;
         public event Action<RoguelikeBuffData> BuffChosen;
+
+        private bool _runCounted;
 
         private void Awake()
         {
@@ -80,15 +85,33 @@ namespace BlobKnight
                 RestartRun();
         }
 
+        public void SelectStartFloor(int floor)
+        {
+            int clamped = Mathf.Clamp(floor, 1, 3);
+            if (SelectedStartFloor == clamped) return;
+            SelectedStartFloor = clamped;
+            CurrentFloor = clamped;
+            SelectedStageChanged?.Invoke(SelectedStartFloor);
+            if (State == RunState.Ready)
+                DungeonRunManager.Instance?.PreviewBiomeOnTitle(clamped);
+        }
+
         public void StartRun()
         {
             if (State != RunState.Ready) return;
             Time.timeScale = 1f;
             RunElapsedSeconds = 0f;
-            CurrentFloor = 1;
+            CurrentFloor = SelectedStartFloor;
             Kills = 0;
             Coins = 0;
+            _runCounted = false;
+
+            if (LiveProfileService.Instance != null)
+                _ = LiveProfileService.Instance.RefreshLiveOpsFlagAsync();
+
+            CombatAudio.Instance?.SetPausedDucking(false);
             SetState(RunState.Running);
+            StatsChanged?.Invoke();
         }
 
         public void TogglePause()
@@ -96,11 +119,13 @@ namespace BlobKnight
             if (State == RunState.Running)
             {
                 Time.timeScale = 0f;
+                CombatAudio.Instance?.SetPausedDucking(true);
                 SetState(RunState.Paused);
             }
             else if (State == RunState.Paused)
             {
                 Time.timeScale = 1f;
+                CombatAudio.Instance?.SetPausedDucking(false);
                 SetState(RunState.Running);
             }
         }
@@ -119,7 +144,7 @@ namespace BlobKnight
 
         public void ReportWaveProgress(int waveIndex, int total, int remaining)
         {
-            SetGoalText($"第 {CurrentFloor} 层 · 第 {waveIndex}/{total} 波 · 剩余怪物: {Mathf.Max(0, remaining)}");
+            SetGoalText($"第 {CurrentFloor} 关 · 第 {waveIndex}/{total} 波 · 剩余怪物: {Mathf.Max(0, remaining)}");
         }
 
         public void AddKill()
@@ -154,6 +179,7 @@ namespace BlobKnight
             if (State != RunState.Running) return;
             PendingBuffChoices = RoguelikeBuffData.RollThreeChoices();
             Time.timeScale = 0f;
+            CombatAudio.Instance?.SetPausedDucking(true);
             SetState(RunState.ChoosingBuff);
             BuffChoiceOpened?.Invoke(PendingBuffChoices);
         }
@@ -170,6 +196,7 @@ namespace BlobKnight
 
             PendingBuffChoices = null;
             Time.timeScale = 1f;
+            CombatAudio.Instance?.SetPausedDucking(false);
             SetState(RunState.Running);
             BuffChosen?.Invoke(picked);
             CombatAudio.Instance?.PlayMilestone();
@@ -186,6 +213,7 @@ namespace BlobKnight
         {
             CurrentFloor++;
             Time.timeScale = 1f;
+            CombatAudio.Instance?.SetPausedDucking(false);
             SetState(RunState.Running);
             StatsChanged?.Invoke();
         }
@@ -194,6 +222,12 @@ namespace BlobKnight
         {
             if (State != RunState.Running && State != RunState.ChoosingBuff) return;
             Time.timeScale = 1f;
+            CombatAudio.Instance?.SetPausedDucking(false);
+            if (LiveProfileService.Instance != null)
+            {
+                _ = LiveProfileService.Instance.RecordRunMilestoneAsync(CurrentFloor, Kills, Coins, true, !_runCounted);
+                _runCounted = true;
+            }
             SetState(RunState.Won);
         }
 
@@ -201,14 +235,34 @@ namespace BlobKnight
         {
             if (State != RunState.Running) return;
             Time.timeScale = 1f;
+            CombatAudio.Instance?.SetPausedDucking(false);
+            if (LiveProfileService.Instance != null)
+            {
+                _ = LiveProfileService.Instance.RecordRunMilestoneAsync(CurrentFloor, Kills, Coins, false, !_runCounted);
+                _runCounted = true;
+            }
             SetState(RunState.Lost);
         }
 
         public void RestartRun()
         {
             Time.timeScale = 1f;
+            CombatAudio.Instance?.SetPausedDucking(false);
             Scene active = SceneManager.GetActiveScene();
             SceneManager.LoadScene(active.buildIndex >= 0 ? active.buildIndex : 0);
+        }
+
+        public void ReturnToTitle()
+        {
+            RestartRun();
+        }
+
+        public void QuitGame()
+        {
+            Time.timeScale = 1f;
+#if !UNITY_EDITOR
+            Application.Quit();
+#endif
         }
 
         private void SetState(RunState next)

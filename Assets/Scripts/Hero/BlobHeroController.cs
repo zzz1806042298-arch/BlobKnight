@@ -49,6 +49,12 @@ namespace BlobKnight
 
         private void Update()
         {
+            if (GameLoop.Instance != null && GameLoop.Instance.State != RunState.Running)
+            {
+                _velocity = Vector3.zero;
+                return;
+            }
+
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 

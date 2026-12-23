@@ -84,6 +84,19 @@ namespace BlobKnight
         public static readonly Color EnemyBullet = Hex("#FF4D6D");
         public static readonly Color EnemyBoss = Hex("#C93B5B");
 
+        // Multi-Stage Biomes (Stage 2 Magma Forge & Stage 3 Astral Sanctum; bright tints multiply over tiled stone textures)
+        public static readonly Color MagmaFloor = Hex("#D18E82");
+        public static readonly Color MagmaWall = Hex("#B87B72");
+        public static readonly Color MagmaTrim = Hex("#A66048");
+        public static readonly Color MagmaGlow = Hex("#FF6A2B");
+        public static readonly Color MagmaBoss = Hex("#D94B2B");
+
+        public static readonly Color AstralFloor = Hex("#A69EE0");
+        public static readonly Color AstralWall = Hex("#8E84CC");
+        public static readonly Color AstralTrim = Hex("#8276BA");
+        public static readonly Color AstralGlow = Hex("#A87BFF");
+        public static readonly Color AstralBoss = Hex("#6D4CFF");
+
         // UI Theme
         public static readonly Color UiPanelBg = Hex("#1C2030");
         public static readonly Color UiPanelBorder = Hex("#475370");

@@ -87,7 +87,7 @@ namespace BlobKnight
                     {
                         kind = WeaponKind.SaltedFishCannon,
                         displayName = "咸鱼冲击炮",
-                        subtitle = "巨型爆裂鱼弹 · 超强击退",
+                        subtitle = "爆裂鱼弹 · 超强击退",
                         damage = 28,
                         energyCost = 4,
                         shotsPerSecond = 2.0f,
@@ -109,7 +109,7 @@ namespace BlobKnight
                     {
                         kind = WeaponKind.BounceBubbleGun,
                         displayName = "弹弹彩虹枪",
-                        subtitle = "撞墙3连弹射 · 拐角清怪",
+                        subtitle = "3连弹墙 · 拐角清怪",
                         damage = 16,
                         energyCost = 2,
                         shotsPerSecond = 4.4f,
@@ -130,7 +130,7 @@ namespace BlobKnight
                     {
                         kind = WeaponKind.LaserBanana,
                         displayName = "黄金大香蕉",
-                        subtitle = "3连穿透蕉光 · 暴击拉满",
+                        subtitle = "3连穿透 · 超高暴击",
                         damage = 14,
                         energyCost = 2,
                         shotsPerSecond = 3.8f,

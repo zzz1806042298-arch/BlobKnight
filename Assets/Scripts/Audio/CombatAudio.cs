@@ -3,8 +3,8 @@ using UnityEngine;
 namespace BlobKnight
 {
     /// <summary>
-    /// Synthesized procedural PCM audio layer for Soul Knight combat (shots, crits, pickups, dash, victory sting,
-    /// and subtle ambient dungeon bed) with static MusicVol/SFXVol gain controls ready for Settings sliders.
+    /// Synthesized procedural PCM audio layer for Soul Knight combat (shots, meme weapons, crits, pickups,
+    /// dash, victory sting, and ambient dungeon bed) with Music/SFX gain controls and -6 dB pause ducking.
     /// </summary>
     public class CombatAudio : MonoBehaviour
     {
@@ -12,14 +12,21 @@ namespace BlobKnight
         public static float MusicVolume { get; set; } = 0.45f;
         public static float SfxVolume { get; set; } = 0.78f;
 
+        private const string PrefMusic = "BlobKnight_MusicVol";
+        private const string PrefSfx = "BlobKnight_SfxVol";
         private const int SampleRate = 22050;
 
         private AudioSource _sfxSource;
         private AudioSource _ambientSource;
+        private float _duckMultiplier = 1f;
+        private float _targetDuckMultiplier = 1f;
 
         private AudioClip _pistolShot;
         private AudioClip _shotgunShot;
         private AudioClip _staffShot;
+        private AudioClip _fishShot;
+        private AudioClip _bubbleShot;
+        private AudioClip _bananaShot;
         private AudioClip _hitThud;
         private AudioClip _critChime;
         private AudioClip _enemyDeath;
@@ -35,6 +42,8 @@ namespace BlobKnight
         private void Awake()
         {
             Instance = this;
+            MusicVolume = PlayerPrefs.GetFloat(PrefMusic, MusicVolume);
+            SfxVolume = PlayerPrefs.GetFloat(PrefSfx, SfxVolume);
 
             _sfxSource = gameObject.AddComponent<AudioSource>();
             _sfxSource.playOnAwake = false;
@@ -48,8 +57,16 @@ namespace BlobKnight
             GenerateAllClips();
 
             _ambientSource.clip = _ambientBed;
-            _ambientSource.volume = 0.16f * MusicVolume;
+            _ambientSource.volume = 0.16f * MusicVolume * _duckMultiplier;
             _ambientSource.Play();
+        }
+
+        private void Update()
+        {
+            if (_ambientSource == null) return;
+            float k = 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime);
+            _duckMultiplier = Mathf.Lerp(_duckMultiplier, _targetDuckMultiplier, k);
+            _ambientSource.volume = 0.16f * MusicVolume * _duckMultiplier;
         }
 
         private void OnDestroy()
@@ -57,10 +74,24 @@ namespace BlobKnight
             if (Instance == this) Instance = null;
         }
 
-        public void ApplyVolumeSettings()
+        public void SetPausedDucking(bool paused)
         {
+            // -6 dB linear attenuation (~0.5x) while paused
+            _targetDuckMultiplier = paused ? 0.50f : 1.0f;
+        }
+
+        public void ApplyVolumeSettings(bool saveLocal = true)
+        {
+            MusicVolume = Mathf.Clamp01(MusicVolume);
+            SfxVolume = Mathf.Clamp01(SfxVolume);
             if (_ambientSource != null)
-                _ambientSource.volume = 0.16f * MusicVolume;
+                _ambientSource.volume = 0.16f * MusicVolume * _duckMultiplier;
+            if (saveLocal)
+            {
+                PlayerPrefs.SetFloat(PrefMusic, MusicVolume);
+                PlayerPrefs.SetFloat(PrefSfx, SfxVolume);
+                PlayerPrefs.Save();
+            }
         }
 
         public void PlayWeaponShot(WeaponKind kind)
@@ -69,6 +100,9 @@ namespace BlobKnight
             {
                 case WeaponKind.StarburstShotgun: PlaySfx(_shotgunShot, 0.72f, 0.06f); break;
                 case WeaponKind.JadeStaff:        PlaySfx(_staffShot, 0.48f, 0.08f); break;
+                case WeaponKind.SaltedFishCannon: PlaySfx(_fishShot, 0.75f, 0.07f); break;
+                case WeaponKind.BounceBubbleGun:  PlaySfx(_bubbleShot, 0.52f, 0.10f); break;
+                case WeaponKind.LaserBanana:      PlaySfx(_bananaShot, 0.54f, 0.08f); break;
                 default:                          PlaySfx(_pistolShot, 0.50f, 0.08f); break;
             }
         }
@@ -95,6 +129,9 @@ namespace BlobKnight
             _pistolShot = SynthPitchSweep("Sfx_Pistol", 0.085f, 920f, 260f, 0.25f, true);
             _shotgunShot = SynthBurst("Sfx_Shotgun", 0.17f, 240f, 65f, 0.65f);
             _staffShot = SynthPitchSweep("Sfx_Staff", 0.075f, 1180f, 740f, 0.08f, false);
+            _fishShot = SynthBurst("Sfx_Fish", 0.16f, 310f, 95f, 0.42f);
+            _bubbleShot = SynthPitchSweep("Sfx_Bubble", 0.085f, 440f, 1180f, 0.04f, false);
+            _bananaShot = SynthPitchSweep("Sfx_Banana", 0.090f, 1460f, 520f, 0.12f, true);
             _hitThud = SynthPitchSweep("Sfx_Hit", 0.065f, 340f, 120f, 0.25f, false);
             _critChime = SynthTriad("Sfx_Crit", new[] { 988f, 1319f }, 0.055f, 0.02f);
             _enemyDeath = SynthBurst("Sfx_EnemyDeath", 0.18f, 380f, 90f, 0.45f);
@@ -203,11 +240,9 @@ namespace BlobKnight
                 float t = (float)i / len;
                 float white = (float)(rng.NextDouble() * 2.0 - 1.0);
                 brown = Mathf.Clamp(brown * 0.985f + white * 0.04f, -0.5f, 0.5f);
-                // Seamless low dungeon drone swell
                 float swell = Mathf.Sin(t * Mathf.PI * 2f) * 0.12f * Mathf.Sin(i * (110f / SampleRate) * Mathf.PI * 2f);
                 data[i] = Mathf.Clamp((brown * 0.65f + swell) * 0.35f, -1f, 1f);
             }
-            // Crossfade loop edges smoothly
             int fade = Mathf.Min(2048, len / 8);
             for (int i = 0; i < fade; i++)
             {
