@@ -11,13 +11,15 @@ namespace BlobKnight
         Combat,
         Treasure,
         Shop,
+        Shrine,
+        Trial,
         Boss
     }
 
     public struct StageInfo
     {
         public int FloorNumber;
-        public int BiomeIndex; // 0 = Crypt, 1 = Magma Forge, 2 = Astral Sanctum
+        public int BiomeIndex; // 0 = Crypt, 1 = Magma Forge, 2 = Astral Sanctum, 3 = Frost Clockwork
         public string Code;
         public string Name;
         public string BossName;
@@ -126,6 +128,21 @@ namespace BlobKnight
         [SerializeField] private Material matEliteRing;
         [SerializeField] private TMPro.TMP_FontAsset labelFont;
 
+        [Header("v2.0 Step 3 Stage 4 Frost Clockwork, Traps & Shrine")]
+        [SerializeField] private Material matFrostFloor;
+        [SerializeField] private Material matFrostWall;
+        [SerializeField] private Material matFrostTrim;
+        [SerializeField] private Material matFrostGlow;
+        [SerializeField] private Material matFrostBoss;
+        [SerializeField] private Material matBannerFrost;
+        [SerializeField] private Material matCarpetFrost;
+        [SerializeField] private Material matMagicCircleFrost;
+        [SerializeField] private Material matTrapMetal;
+        [SerializeField] private Material matTrapSpike;
+        [SerializeField] private Material matAltarCrimson;
+        [SerializeField] private Material matAltarGlow;
+        [SerializeField] private Material matGachaGlass;
+
         private readonly Dictionary<Vector2Int, DungeonRoomNode> _rooms = new Dictionary<Vector2Int, DungeonRoomNode>();
         private GameObject _floorContainer;
         private DungeonRoomNode _activeRoom;
@@ -154,10 +171,10 @@ namespace BlobKnight
         public static StageInfo GetStageInfo(int floor)
         {
             int f = Mathf.Max(1, floor);
-            int biome = (f - 1) % 3;
-            int cycle = (f - 1) / 3;
-            float hpMult = 1f + cycle * 0.35f + biome * 0.08f;
-            bool endless = f > 3;
+            int biome = (f - 1) % 4;
+            int cycle = (f - 1) / 4;
+            float hpMult = 1f + cycle * 0.38f + biome * 0.09f;
+            bool endless = f > 4;
 
             switch (biome)
             {
@@ -182,6 +199,18 @@ namespace BlobKnight
                         Name = "星辰秘境",
                         BossName = "星穹大法师",
                         BossType = EnemyArchetype.AstralArchmage,
+                        EnemyHpMultiplier = hpMult,
+                        IsEndless = endless
+                    };
+                case 3:
+                    return new StageInfo
+                    {
+                        FloorNumber = f,
+                        BiomeIndex = 3,
+                        Code = endless ? $"无尽 {f} 层" : "第 4 关",
+                        Name = "极寒机甲城",
+                        BossName = "冰霜机甲领主",
+                        BossType = EnemyArchetype.CryoMechaLord,
                         EnemyHpMultiplier = hpMult,
                         IsEndless = endless
                     };
@@ -285,6 +314,34 @@ namespace BlobKnight
             labelFont = font;
         }
 
+        public void ConfigureV2Step3(
+            Material frostFloor, Material frostWall, Material frostTrim, Material frostGlow, Material frostBoss,
+            Material bannerFrost, Material carpetFrost, Material circleFrost,
+            Material trapMetal, Material trapSpike, Material altarCrimson, Material altarGlow, Material gachaGlass)
+        {
+            matFrostFloor = frostFloor;
+            matFrostWall = frostWall;
+            matFrostTrim = frostTrim;
+            matFrostGlow = frostGlow;
+            matFrostBoss = frostBoss;
+            matBannerFrost = bannerFrost;
+            matCarpetFrost = carpetFrost;
+            matMagicCircleFrost = circleFrost;
+            matTrapMetal = trapMetal;
+            matTrapSpike = trapSpike;
+            matAltarCrimson = altarCrimson;
+            matAltarGlow = altarGlow;
+            matGachaGlass = gachaGlass;
+        }
+
+        private static bool IsBossArchetype(EnemyArchetype type)
+        {
+            return type == EnemyArchetype.KingSlime
+                || type == EnemyArchetype.MagmaTitan
+                || type == EnemyArchetype.AstralArchmage
+                || type == EnemyArchetype.CryoMechaLord;
+        }
+
         private void Awake()
         {
             Instance = this;
@@ -366,50 +423,76 @@ namespace BlobKnight
 
             if (_currentStage.BiomeIndex == 0)
             {
-                // Stage 1: Crypt of Slimes (5 rooms)
+                // Stage 1: Crypt of Slimes (6 rooms: + Shrine Blood Altar & Fortune Gacha!)
                 AddRoomNode(new Vector2Int(0, 0), DungeonRoomType.Start, "古堡大厅", 0);
                 AddRoomNode(new Vector2Int(sideA, 0), DungeonRoomType.Treasure, "黄金宝箱房", 0);
                 AddRoomNode(new Vector2Int(0, 1), DungeonRoomType.Combat, "史莱姆巢穴", 2);
                 AddRoomNode(new Vector2Int(sideB, 1), DungeonRoomType.Shop, "地牢神秘商店", 0);
+                AddRoomNode(new Vector2Int(sideA, 1), DungeonRoomType.Shrine, "奇遇祭坛房", 0);
                 AddRoomNode(new Vector2Int(0, 2), DungeonRoomType.Boss, "史莱姆大王殿堂", 1);
 
                 corridors.Add((new Vector2Int(0, 0), new Vector2Int(sideA, 0)));
                 corridors.Add((new Vector2Int(0, 0), new Vector2Int(0, 1)));
                 corridors.Add((new Vector2Int(0, 1), new Vector2Int(sideB, 1)));
+                corridors.Add((new Vector2Int(0, 1), new Vector2Int(sideA, 1)));
                 corridors.Add((new Vector2Int(0, 1), new Vector2Int(0, 2)));
             }
             else if (_currentStage.BiomeIndex == 1)
             {
-                // Stage 2: Magma Forge (6 rooms, TWO combat arenas = TWO buff card choices!)
+                // Stage 2: Magma Forge (7 rooms: + High-Risk Trial Arena!)
                 AddRoomNode(new Vector2Int(0, 0), DungeonRoomType.Start, "锻炉入口", 0);
                 AddRoomNode(new Vector2Int(sideA, 0), DungeonRoomType.Treasure, "熔火武器库", 0);
                 AddRoomNode(new Vector2Int(0, 1), DungeonRoomType.Combat, "炙炎甲虫坑", 2);
+                AddRoomNode(new Vector2Int(sideB, 1), DungeonRoomType.Trial, "高危试炼厅", 2);
                 AddRoomNode(new Vector2Int(0, 2), DungeonRoomType.Combat, "黑曜炼狱厅", 2);
                 AddRoomNode(new Vector2Int(sideB, 2), DungeonRoomType.Shop, "火炉补给站", 0);
                 AddRoomNode(new Vector2Int(0, 3), DungeonRoomType.Boss, "熔岩巨蟹王熔池", 1);
 
                 corridors.Add((new Vector2Int(0, 0), new Vector2Int(sideA, 0)));
                 corridors.Add((new Vector2Int(0, 0), new Vector2Int(0, 1)));
+                corridors.Add((new Vector2Int(0, 1), new Vector2Int(sideB, 1)));
+                corridors.Add((new Vector2Int(0, 1), new Vector2Int(0, 2)));
+                corridors.Add((new Vector2Int(0, 2), new Vector2Int(sideB, 2)));
+                corridors.Add((new Vector2Int(0, 2), new Vector2Int(0, 3)));
+            }
+            else if (_currentStage.BiomeIndex == 2)
+            {
+                // Stage 3: Astral Sanctum (8 rooms: + Shrine & Trial!)
+                AddRoomNode(new Vector2Int(0, 0), DungeonRoomType.Start, "星门前厅", 0);
+                AddRoomNode(new Vector2Int(sideA, 0), DungeonRoomType.Treasure, "星辉神器阁", 0);
+                AddRoomNode(new Vector2Int(0, 1), DungeonRoomType.Combat, "奥术回廊", 2);
+                AddRoomNode(new Vector2Int(sideB, 1), DungeonRoomType.Shop, "星界商行", 0);
+                AddRoomNode(new Vector2Int(sideA, 1), DungeonRoomType.Shrine, "星辉祭坛", 0);
+                AddRoomNode(new Vector2Int(0, 2), DungeonRoomType.Combat, "紫晶禁卫殿", 2);
+                AddRoomNode(new Vector2Int(sideB, 2), DungeonRoomType.Trial, "星穹试炼场", 2);
+                AddRoomNode(new Vector2Int(0, 3), DungeonRoomType.Boss, "星穹大法师圣坛", 1);
+
+                corridors.Add((new Vector2Int(0, 0), new Vector2Int(sideA, 0)));
+                corridors.Add((new Vector2Int(0, 0), new Vector2Int(0, 1)));
+                corridors.Add((new Vector2Int(0, 1), new Vector2Int(sideB, 1)));
+                corridors.Add((new Vector2Int(0, 1), new Vector2Int(sideA, 1)));
                 corridors.Add((new Vector2Int(0, 1), new Vector2Int(0, 2)));
                 corridors.Add((new Vector2Int(0, 2), new Vector2Int(sideB, 2)));
                 corridors.Add((new Vector2Int(0, 2), new Vector2Int(0, 3)));
             }
             else
             {
-                // Stage 3: Astral Sanctum (7 rooms — grand finale with 2 treasure vaults, 2 combat halls, 1 shop & Archmage sanctum!)
-                AddRoomNode(new Vector2Int(0, 0), DungeonRoomType.Start, "星门前厅", 0);
-                AddRoomNode(new Vector2Int(sideA, 0), DungeonRoomType.Treasure, "星辉神器阁", 0);
-                AddRoomNode(new Vector2Int(0, 1), DungeonRoomType.Combat, "奥术回廊", 2);
-                AddRoomNode(new Vector2Int(sideB, 1), DungeonRoomType.Shop, "星界商行", 0);
-                AddRoomNode(new Vector2Int(0, 2), DungeonRoomType.Combat, "紫晶禁卫殿", 2);
-                AddRoomNode(new Vector2Int(sideA, 2), DungeonRoomType.Treasure, "终极密宝库", 0);
-                AddRoomNode(new Vector2Int(0, 3), DungeonRoomType.Boss, "星穹大法师圣坛", 1);
+                // Stage 4: Frost Clockwork (8 rooms — glacial brass finale with CryoMechaLord!)
+                AddRoomNode(new Vector2Int(0, 0), DungeonRoomType.Start, "冰霜前哨", 0);
+                AddRoomNode(new Vector2Int(sideA, 0), DungeonRoomType.Treasure, "极寒武器库", 0);
+                AddRoomNode(new Vector2Int(0, 1), DungeonRoomType.Combat, "冰晶齿轮廊", 2);
+                AddRoomNode(new Vector2Int(sideB, 1), DungeonRoomType.Shrine, "寒冰祭坛", 0);
+                AddRoomNode(new Vector2Int(0, 2), DungeonRoomType.Combat, "冻土机甲厅", 2);
+                AddRoomNode(new Vector2Int(sideA, 2), DungeonRoomType.Trial, "超载试炼阵", 2);
+                AddRoomNode(new Vector2Int(sideB, 2), DungeonRoomType.Shop, "蒸汽补给站", 0);
+                AddRoomNode(new Vector2Int(0, 3), DungeonRoomType.Boss, "冰霜机甲主控室", 1);
 
                 corridors.Add((new Vector2Int(0, 0), new Vector2Int(sideA, 0)));
                 corridors.Add((new Vector2Int(0, 0), new Vector2Int(0, 1)));
                 corridors.Add((new Vector2Int(0, 1), new Vector2Int(sideB, 1)));
                 corridors.Add((new Vector2Int(0, 1), new Vector2Int(0, 2)));
                 corridors.Add((new Vector2Int(0, 2), new Vector2Int(sideA, 2)));
+                corridors.Add((new Vector2Int(0, 2), new Vector2Int(sideB, 2)));
                 corridors.Add((new Vector2Int(0, 2), new Vector2Int(0, 3)));
             }
 
@@ -463,6 +546,19 @@ namespace BlobKnight
                 _curMagicCircleMat = matMagicCircleAstral;
                 _curTorchLightCol = Palette.AstralGlow;
             }
+            else if (biome == 3 && matFrostFloor != null)
+            {
+                _curFloor = matFrostFloor;
+                _curWall = matFrostWall != null ? matFrostWall : matWall;
+                _curTrim = matFrostTrim != null ? matFrostTrim : matWallTrim;
+                _curAccent = matFrostGlow != null ? matFrostGlow : matRuneGlow;
+                _curFlame = matFrostGlow != null ? matFrostGlow : matRuneGlow;
+                _curBossMat = matFrostBoss != null ? matFrostBoss : matBoss;
+                _curBannerMat = matBannerFrost != null ? matBannerFrost : _curTrim;
+                _curCarpetMat = matCarpetFrost != null ? matCarpetFrost : _curTrim;
+                _curMagicCircleMat = matMagicCircleFrost;
+                _curTorchLightCol = Palette.FrostGlow;
+            }
             else
             {
                 _curFloor = matFloor;
@@ -487,7 +583,7 @@ namespace BlobKnight
                 DisplayName = name,
                 WorldCenter = new Vector3(grid.x * SpacingX, 0f, grid.y * SpacingZ),
                 Visited = type == DungeonRoomType.Start,
-                Cleared = type == DungeonRoomType.Start || type == DungeonRoomType.Treasure || type == DungeonRoomType.Shop,
+                Cleared = type == DungeonRoomType.Start || type == DungeonRoomType.Treasure || type == DungeonRoomType.Shop || type == DungeonRoomType.Shrine,
                 TotalWaves = waves
             };
             _rooms[grid] = node;
@@ -529,6 +625,9 @@ namespace BlobKnight
                     case DungeonRoomType.Shop:
                         GameLoop.Instance?.SetGoalText($"{_currentStage.Code} · {room.DisplayName} — 按 [E] 用金币买补给或神器!");
                         break;
+                    case DungeonRoomType.Shrine:
+                        GameLoop.Instance?.SetGoalText($"{_currentStage.Code} · {room.DisplayName} — 血祭祭坛换神器 / 命运扭蛋赌欧气!");
+                        break;
                     case DungeonRoomType.Start:
                         GameLoop.Instance?.SetGoalText($"{_currentStage.Code} · {_currentStage.Name} — 去侧室开宝箱，或北上迎战!");
                         break;
@@ -567,9 +666,7 @@ namespace BlobKnight
             var telegraphs = new List<GameObject>(roster.Length);
             for (int i = 0; i < roster.Length; i++)
             {
-                bool isBossUnit = roster[i] == EnemyArchetype.KingSlime
-                    || roster[i] == EnemyArchetype.MagmaTitan
-                    || roster[i] == EnemyArchetype.AstralArchmage;
+                bool isBossUnit = IsBossArchetype(roster[i]);
                 var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 ring.name = "SpawnTelegraph";
                 ring.transform.position = new Vector3(spawnPoints[i].x, 0.04f, spawnPoints[i].z);
@@ -589,9 +686,7 @@ namespace BlobKnight
                 for (int i = 0; i < telegraphs.Count; i++)
                 {
                     if (telegraphs[i] == null) continue;
-                    bool isBossUnit = roster[i] == EnemyArchetype.KingSlime
-                        || roster[i] == EnemyArchetype.MagmaTitan
-                        || roster[i] == EnemyArchetype.AstralArchmage;
+                    bool isBossUnit = IsBossArchetype(roster[i]);
                     float baseR = isBossUnit ? 2.0f : 1.05f;
                     telegraphs[i].transform.localScale = new Vector3(baseR * pulse, 0.03f, baseR * pulse);
                 }
@@ -607,17 +702,17 @@ namespace BlobKnight
                 yield break;
             }
 
-            bool guaranteedElite = room.Type == DungeonRoomType.Combat && waveNum >= 2 && diff.Mode != DifficultyMode.Normal;
+            bool guaranteedElite = (room.Type == DungeonRoomType.Combat && waveNum >= 2 && diff.Mode != DifficultyMode.Normal)
+                || room.Type == DungeonRoomType.Trial;
             int elitePlaced = 0;
             for (int i = 0; i < roster.Length; i++)
             {
-                bool isBossUnit = roster[i] == EnemyArchetype.KingSlime
-                    || roster[i] == EnemyArchetype.MagmaTitan
-                    || roster[i] == EnemyArchetype.AstralArchmage;
+                bool isBossUnit = IsBossArchetype(roster[i]);
                 EliteAffix affix = EliteAffix.None;
                 if (!isBossUnit)
                 {
-                    if ((guaranteedElite && elitePlaced == 0 && i == roster.Length - 1) || UnityEngine.Random.value < diff.EliteChance)
+                    bool trialPair = room.Type == DungeonRoomType.Trial && elitePlaced < 2;
+                    if (trialPair || (guaranteedElite && elitePlaced == 0 && i == roster.Length - 1) || UnityEngine.Random.value < diff.EliteChance)
                     {
                         affix = (EliteAffix)UnityEngine.Random.Range(1, 5);
                         elitePlaced++;
@@ -700,9 +795,14 @@ namespace BlobKnight
                     SpawnNextFloorPortal(room);
                     StartCoroutine(CelebrateBossVictory());
                 }
+                else if (room.Type == DungeonRoomType.Trial)
+                {
+                    BuildTreasureChest(room.RootObj.transform, true);
+                    StartCoroutine(OpenBuffAfterMoment(true));
+                }
                 else
                 {
-                    StartCoroutine(OpenBuffAfterMoment());
+                    StartCoroutine(OpenBuffAfterMoment(false));
                 }
             }
         }
@@ -715,12 +815,12 @@ namespace BlobKnight
                 yield return StartCoroutine(SpawnRoomWave(room, room.CurrentWave + 1));
         }
 
-        private IEnumerator OpenBuffAfterMoment()
+        private IEnumerator OpenBuffAfterMoment(bool epicOrHigher = false)
         {
-            BannerAnnounced?.Invoke("房间清空! 选择一项肉鸽强化天赋!");
+            BannerAnnounced?.Invoke(epicOrHigher ? "试炼通关! 宝箱降临 + 必出史诗/传说天赋!" : "房间清空! 选择一项肉鸽强化天赋!");
             yield return new WaitForSeconds(0.75f);
             if (GameLoop.Instance != null && GameLoop.Instance.State == RunState.Running)
-                GameLoop.Instance.TriggerBuffSelection();
+                GameLoop.Instance.TriggerBuffSelection(epicOrHigher);
         }
 
         private IEnumerator CelebrateBossVictory()
@@ -750,6 +850,8 @@ namespace BlobKnight
 
             Material accentMat = room.Type == DungeonRoomType.Treasure ? matGold
                 : room.Type == DungeonRoomType.Shop ? matRuneGlow
+                : room.Type == DungeonRoomType.Shrine ? (matAltarGlow != null ? matAltarGlow : matDoorLocked)
+                : room.Type == DungeonRoomType.Trial ? (matPortalViolet != null ? matPortalViolet : matDoorLocked)
                 : room.Type == DungeonRoomType.Boss ? matDoorLocked
                 : _curAccent;
             BuildFloorInlay(rGo.transform, accentMat);
@@ -794,6 +896,26 @@ namespace BlobKnight
                     }
                     BuildCratePair(rGo.transform, new Vector3(-8.2f, 0f, 5.0f));
                     BuildCratePair(rGo.transform, new Vector3( 8.0f, 0f, -5.0f));
+                    SpawnSpikeTrap(rGo.transform, new Vector3(-2.6f, 0f, -0.4f), 0.0f);
+                    SpawnSpikeTrap(rGo.transform, new Vector3( 2.6f, 0f,  0.4f), 1.9f);
+                    break;
+
+                case DungeonRoomType.Shrine:
+                    BuildBrazier(rGo.transform, new Vector3(-8.4f, 0f, 5.4f));
+                    BuildBrazier(rGo.transform, new Vector3( 8.4f, 0f, 5.4f));
+                    BuildBloodAltar(rGo.transform, new Vector3(-3.6f, 0f, 0.8f));
+                    BuildFortuneGacha(room, rGo.transform, new Vector3(3.6f, 0f, 0.8f));
+                    break;
+
+                case DungeonRoomType.Trial:
+                    BuildPillar(rGo.transform, new Vector3(-6.2f, 0f,  0.0f));
+                    BuildPillar(rGo.transform, new Vector3( 6.2f, 0f,  0.0f));
+                    BuildBrazier(rGo.transform, new Vector3(-8.4f, 0f, 5.4f));
+                    BuildBrazier(rGo.transform, new Vector3( 8.4f, 0f, 5.4f));
+                    SpawnSpikeTrap(rGo.transform, new Vector3(-3.2f, 0f,  2.6f), 0.0f);
+                    SpawnSpikeTrap(rGo.transform, new Vector3( 3.2f, 0f,  2.6f), 1.1f);
+                    SpawnSpikeTrap(rGo.transform, new Vector3(-3.2f, 0f, -2.6f), 2.1f);
+                    SpawnSpikeTrap(rGo.transform, new Vector3( 3.2f, 0f, -2.6f), 3.0f);
                     break;
 
                 case DungeonRoomType.Treasure:
@@ -817,6 +939,11 @@ namespace BlobKnight
                     BuildPillar(rGo.transform, new Vector3( 6.4f, 0f, -4.0f));
                     BuildBrazier(rGo.transform, new Vector3(-8.6f, 0f, 5.5f));
                     BuildBrazier(rGo.transform, new Vector3( 8.6f, 0f, 5.5f));
+                    if (_currentStage.BiomeIndex == 3)
+                    {
+                        SpawnSpikeTrap(rGo.transform, new Vector3(-3.4f, 0f, -2.2f), 0.0f);
+                        SpawnSpikeTrap(rGo.transform, new Vector3( 3.4f, 0f, -2.2f), 1.9f);
+                    }
                     break;
             }
         }
@@ -901,7 +1028,7 @@ namespace BlobKnight
             }
         }
 
-        private void BuildTreasureChest(Transform roomRoot)
+        private void BuildTreasureChest(Transform roomRoot, bool legendaryOnly = false)
         {
             var chest = new GameObject("GoldenTreasureChest");
             chest.transform.SetParent(roomRoot, false);
@@ -926,17 +1053,110 @@ namespace BlobKnight
             l.intensity = 4.8f;
             l.range = 8.5f;
 
-            WeaponKind[] funWeapons =
-            {
-                WeaponKind.SaltedFishCannon,
-                WeaponKind.BounceBubbleGun,
-                WeaponKind.LaserBanana,
-                WeaponKind.JadeStaff
-            };
+            WeaponKind[] funWeapons = legendaryOnly
+                ? new[]
+                {
+                    WeaponKind.ThunderFishKing,
+                    WeaponKind.OrbitalStarCannon,
+                    WeaponKind.FrostBoomerang,
+                    WeaponKind.GatlingBubble
+                }
+                : new[]
+                {
+                    WeaponKind.SaltedFishCannon,
+                    WeaponKind.BounceBubbleGun,
+                    WeaponKind.LaserBanana,
+                    WeaponKind.JadeStaff,
+                    WeaponKind.ThunderFishKing,
+                    WeaponKind.GatlingBubble,
+                    WeaponKind.FrostBoomerang,
+                    WeaponKind.OrbitalStarCannon
+                };
             WeaponKind rolled = funWeapons[UnityEngine.Random.Range(0, funWeapons.Length)];
 
             var inter = chest.AddComponent<DungeonInteractable>();
             inter.Initialize(InteractableKind.TreasureChest, heroTransform, lidPivot.transform, 0, rolled);
+        }
+
+        private void BuildBloodAltar(Transform roomRoot, Vector3 localPos)
+        {
+            var altar = new GameObject("BloodAltar");
+            altar.transform.SetParent(roomRoot, false);
+            altar.transform.localPosition = localPos;
+
+            Material baseMat = matAltarCrimson != null ? matAltarCrimson : _curTrim;
+            Material glowMat = matAltarGlow != null ? matAltarGlow : matDoorLocked;
+
+            CreateBox("BaseStep", altar.transform, new Vector3(0f, 0.16f, 0f), new Vector3(2.2f, 0.32f, 2.2f), _curTrim, true);
+            CreateBox("Pedestal", altar.transform, new Vector3(0f, 0.68f, 0f), new Vector3(1.45f, 0.72f, 1.45f), baseMat, true);
+            var crystal = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            crystal.name = "BloodCrystal";
+            crystal.transform.SetParent(altar.transform, false);
+            crystal.transform.localPosition = new Vector3(0f, 1.28f, 0f);
+            crystal.transform.localRotation = Quaternion.Euler(45f, 45f, 0f);
+            crystal.transform.localScale = new Vector3(0.54f, 0.54f, 0.54f);
+            crystal.GetComponent<MeshRenderer>().sharedMaterial = glowMat;
+            Destroy(crystal.GetComponent<Collider>());
+
+            var lightGo = new GameObject("AltarLight");
+            lightGo.transform.SetParent(altar.transform, false);
+            lightGo.transform.localPosition = new Vector3(0f, 1.8f, 0f);
+            var l = lightGo.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = Palette.AltarGlow;
+            l.intensity = 5.0f;
+            l.range = 8.5f;
+
+            var inter = altar.AddComponent<DungeonInteractable>();
+            inter.Initialize(InteractableKind.BloodAltar, heroTransform, crystal.transform, 0, WeaponKind.ThunderFishKing);
+        }
+
+        private void BuildFortuneGacha(DungeonRoomNode room, Transform roomRoot, Vector3 localPos)
+        {
+            var gacha = new GameObject("FortuneGacha");
+            gacha.transform.SetParent(roomRoot, false);
+            gacha.transform.localPosition = localPos;
+
+            Material glassMat = matGachaGlass != null ? matGachaGlass : matRuneGlow;
+            CreateBox("MachineBase", gacha.transform, new Vector3(0f, 0.52f, 0f), new Vector3(1.40f, 1.04f, 1.32f), matGold, true);
+            CreateBox("CoinSlot", gacha.transform, new Vector3(0f, 0.62f, -0.68f), new Vector3(0.52f, 0.24f, 0.08f), _curWall, false);
+            var dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            dome.name = "GachaDome";
+            dome.transform.SetParent(gacha.transform, false);
+            dome.transform.localPosition = new Vector3(0f, 1.38f, 0f);
+            dome.transform.localScale = new Vector3(1.12f, 1.02f, 1.12f);
+            dome.GetComponent<MeshRenderer>().sharedMaterial = glassMat;
+            Destroy(dome.GetComponent<Collider>());
+
+            var lightGo = new GameObject("GachaLight");
+            lightGo.transform.SetParent(gacha.transform, false);
+            lightGo.transform.localPosition = new Vector3(0f, 2.0f, 0f);
+            var l = lightGo.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = Palette.GachaGold;
+            l.intensity = 4.5f;
+            l.range = 8.0f;
+
+            var inter = gacha.AddComponent<DungeonInteractable>();
+            inter.Initialize(InteractableKind.FortuneGacha, heroTransform, dome.transform, 8, WeaponKind.OrbitalStarCannon, () =>
+            {
+                SpawnEnemyInRoom(room, EnemyArchetype.BombSlime, room.WorldCenter + new Vector3(-2.4f, 0f, -1.6f));
+                SpawnEnemyInRoom(room, EnemyArchetype.BombSlime, room.WorldCenter + new Vector3( 2.4f, 0f, -1.6f));
+            });
+        }
+
+        private void SpawnSpikeTrap(Transform roomRoot, Vector3 localPos, float phaseOffset)
+        {
+            var trapGo = new GameObject("FloorSpikeTrap");
+            trapGo.transform.SetParent(roomRoot, false);
+            trapGo.transform.localPosition = localPos;
+            var trap = trapGo.AddComponent<FloorSpikeTrap>();
+            trap.Initialize(
+                heroTransform, heroStats,
+                matTrapMetal != null ? matTrapMetal : matTorchMetal,
+                matTrapSpike != null ? matTrapSpike : matGold,
+                matTelegraph != null ? matTelegraph : matDoorLocked,
+                phaseOffset);
         }
 
         private void BuildShopPedestals(Transform roomRoot)
@@ -946,7 +1166,11 @@ namespace BlobKnight
                 WeaponKind.SaltedFishCannon,
                 WeaponKind.BounceBubbleGun,
                 WeaponKind.LaserBanana,
-                WeaponKind.JadeStaff
+                WeaponKind.JadeStaff,
+                WeaponKind.ThunderFishKing,
+                WeaponKind.GatlingBubble,
+                WeaponKind.FrostBoomerang,
+                WeaponKind.OrbitalStarCannon
             };
             WeaponKind rareWeapon = shopWeapons[UnityEngine.Random.Range(0, shopWeapons.Length)];
 
@@ -1036,6 +1260,13 @@ namespace BlobKnight
                     list.Add(EnemyArchetype.BombSlime);
                     if (diff.ExtraEnemiesPerWave >= 1) list.Add(EnemyArchetype.ArcaneMage);
                 }
+                else if (stage.BiomeIndex == 3)
+                {
+                    list.Add(EnemyArchetype.CryoMechaLord);
+                    list.Add(EnemyArchetype.LaserEye);
+                    list.Add(EnemyArchetype.BombSlime);
+                    if (diff.ExtraEnemiesPerWave >= 1) list.Add(EnemyArchetype.HealerShaman);
+                }
                 else
                 {
                     list.Add(EnemyArchetype.KingSlime);
@@ -1043,6 +1274,15 @@ namespace BlobKnight
                     list.Add(EnemyArchetype.HealerShaman);
                     if (diff.ExtraEnemiesPerWave >= 1) list.Add(EnemyArchetype.ArcaneMage);
                 }
+                return list.ToArray();
+            }
+
+            if (room.Type == DungeonRoomType.Trial)
+            {
+                if (wave == 1)
+                    list.AddRange(new[] { EnemyArchetype.BeetleCharger, EnemyArchetype.LaserEye, EnemyArchetype.BombSlime, EnemyArchetype.HealerShaman });
+                else
+                    list.AddRange(new[] { EnemyArchetype.LaserEye, EnemyArchetype.BeetleCharger, EnemyArchetype.BombSlime, EnemyArchetype.HealerShaman, EnemyArchetype.ArcaneMage });
                 return list.ToArray();
             }
 
@@ -1059,6 +1299,13 @@ namespace BlobKnight
                     list.AddRange(new[] { EnemyArchetype.ArcaneMage, EnemyArchetype.LaserEye, EnemyArchetype.HealerShaman, EnemyArchetype.BombSlime });
                 else
                     list.AddRange(new[] { EnemyArchetype.LaserEye, EnemyArchetype.LaserEye, EnemyArchetype.HealerShaman, EnemyArchetype.BeetleCharger, EnemyArchetype.BombSlime });
+            }
+            else if (stage.BiomeIndex == 3) // Frost Clockwork
+            {
+                if (wave == 1)
+                    list.AddRange(new[] { EnemyArchetype.LaserEye, EnemyArchetype.BeetleCharger, EnemyArchetype.BombSlime, EnemyArchetype.ArcaneMage });
+                else
+                    list.AddRange(new[] { EnemyArchetype.LaserEye, EnemyArchetype.HealerShaman, EnemyArchetype.BeetleCharger, EnemyArchetype.BombSlime, EnemyArchetype.LaserEye });
             }
             else // Crypt of Slimes
             {
@@ -1217,11 +1464,11 @@ namespace BlobKnight
             CreateBox("CapBottom", p.transform, new Vector3(0f, 1.93f, 0f), new Vector3(1.36f, 0.16f, 1.36f), _curTrim, false);
             CreateBox("CapTop", p.transform, new Vector3(0f, 2.11f, 0f), new Vector3(1.56f, 0.22f, 1.56f), _curTrim, false);
 
-            // Biome accent detail on pillars (moss in Crypt, glowing ember crystal in Magma, hovering shard in Astral)
+            // Biome accent detail on pillars (moss in Crypt, ember in Magma, shard in Astral, brass gear crystal in Frost)
             Material detailMat = _currentStage.BiomeIndex == 0 ? matPropMoss : _curAccent;
-            if (_currentStage.BiomeIndex == 2)
+            if (_currentStage.BiomeIndex == 2 || _currentStage.BiomeIndex == 3)
             {
-                var shard = CreateBox("AstralShard", p.transform, new Vector3(0f, 2.52f, 0f), new Vector3(0.32f, 0.42f, 0.32f), detailMat, false);
+                var shard = CreateBox(_currentStage.BiomeIndex == 3 ? "FrostCrystal" : "AstralShard", p.transform, new Vector3(0f, 2.52f, 0f), new Vector3(0.32f, 0.42f, 0.32f), detailMat, false);
                 shard.transform.localRotation = Quaternion.Euler(25f, 45f, 0f);
             }
             else

@@ -27,6 +27,12 @@ namespace BlobKnight
         private AudioClip _fishShot;
         private AudioClip _bubbleShot;
         private AudioClip _bananaShot;
+        private AudioClip _thunderFishShot;
+        private AudioClip _gatlingShot;
+        private AudioClip _frostShot;
+        private AudioClip _orbitalShot;
+        private AudioClip _lightningZap;
+        private AudioClip _freezeChime;
         private AudioClip _hitThud;
         private AudioClip _critChime;
         private AudioClip _enemyDeath;
@@ -103,11 +109,17 @@ namespace BlobKnight
                 case WeaponKind.SaltedFishCannon: PlaySfx(_fishShot, 0.75f, 0.07f); break;
                 case WeaponKind.BounceBubbleGun:  PlaySfx(_bubbleShot, 0.52f, 0.10f); break;
                 case WeaponKind.LaserBanana:      PlaySfx(_bananaShot, 0.54f, 0.08f); break;
+                case WeaponKind.ThunderFishKing:  PlaySfx(_thunderFishShot, 0.80f, 0.06f); break;
+                case WeaponKind.GatlingBubble:    PlaySfx(_gatlingShot, 0.38f, 0.12f); break;
+                case WeaponKind.FrostBoomerang:   PlaySfx(_frostShot, 0.54f, 0.08f); break;
+                case WeaponKind.OrbitalStarCannon:PlaySfx(_orbitalShot, 0.82f, 0.05f); break;
                 default:                          PlaySfx(_pistolShot, 0.50f, 0.08f); break;
             }
         }
 
         public void PlayHit(bool isCrit) => PlaySfx(isCrit ? _critChime : _hitThud, isCrit ? 0.65f : 0.48f, 0.09f);
+        public void PlayLightningZap() => PlaySfx(_lightningZap, 0.46f, 0.12f);
+        public void PlayFreezeChime() => PlaySfx(_freezeChime, 0.48f, 0.07f);
         public void PlayEnemyDeath() => PlaySfx(_enemyDeath, 0.58f, 0.10f);
         public void PlayPickup() => PlaySfx(_pickupBlip, 0.55f, 0.08f);
         public void PlayDash() => PlaySfx(_dashWhoosh, 0.48f, 0.08f);
@@ -132,6 +144,12 @@ namespace BlobKnight
             _fishShot = SynthBurst("Sfx_Fish", 0.16f, 310f, 95f, 0.42f);
             _bubbleShot = SynthPitchSweep("Sfx_Bubble", 0.085f, 440f, 1180f, 0.04f, false);
             _bananaShot = SynthPitchSweep("Sfx_Banana", 0.090f, 1460f, 520f, 0.12f, true);
+            _thunderFishShot = SynthBurst("Sfx_ThunderFish", 0.19f, 520f, 110f, 0.58f);
+            _gatlingShot = SynthPitchSweep("Sfx_Gatling", 0.055f, 520f, 1280f, 0.08f, false);
+            _frostShot = SynthPitchSweep("Sfx_Frost", 0.11f, 1680f, 940f, 0.14f, false);
+            _orbitalShot = SynthBurst("Sfx_Orbital", 0.22f, 180f, 55f, 0.72f);
+            _lightningZap = SynthPitchSweep("Sfx_Zap", 0.075f, 1920f, 420f, 0.35f, true);
+            _freezeChime = SynthTriad("Sfx_Freeze", new[] { 1319f, 1760f }, 0.06f, 0.02f);
             _hitThud = SynthPitchSweep("Sfx_Hit", 0.065f, 340f, 120f, 0.25f, false);
             _critChime = SynthTriad("Sfx_Crit", new[] { 988f, 1319f }, 0.055f, 0.02f);
             _enemyDeath = SynthBurst("Sfx_EnemyDeath", 0.18f, 380f, 90f, 0.45f);

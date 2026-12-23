@@ -468,6 +468,7 @@ GameObject:
   - component: {fileID: 5583617836991572974}
   - component: {fileID: 7697389447404460187}
   - component: {fileID: 7253780939044575040}
+  - component: {fileID: 5518642540678926079}
   m_Layer: 0
   m_Name: BlobHero
   m_TagString: Player
@@ -670,6 +671,20 @@ MonoBehaviour:
   baseRadius: 0.68
   trackedVisual: {fileID: 4296377805687411518}
   groundY: 0.024
+--- !u!114 &5518642540678926079
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6019142330206105161}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c87e1ac4772a6e47b7dfd15d200740a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BlobKnight.HeroOrbitalBlades
+  matBladeGold: {fileID: 2100000, guid: affdd84bff08c2041931010c67ba511a, type: 2}
+  matBladeGlow: {fileID: 2100000, guid: e4162f15b7457ed4b82d983ce052b4ed, type: 2}
 --- !u!1 &6126878240298009406
 GameObject:
   m_ObjectHideFlags: 0

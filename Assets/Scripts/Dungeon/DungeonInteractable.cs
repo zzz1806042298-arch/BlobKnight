@@ -10,7 +10,9 @@ namespace BlobKnight
         ShopHealPotion,
         ShopPowerCrystal,
         ShopWeaponStand,
-        NextFloorPortal
+        NextFloorPortal,
+        BloodAltar,
+        FortuneGacha
     }
 
     /// <summary>
@@ -28,6 +30,7 @@ namespace BlobKnight
         private Transform _hero;
         private Transform _animatedPart;
         private bool _used;
+        private int _usesRemaining = 1;
         private float _interactRadius = 2.75f;
         private Action _customAction;
 
@@ -45,6 +48,7 @@ namespace BlobKnight
             _rewardWeapon = rewardWeapon;
             _customAction = customAction;
             _used = false;
+            _usesRemaining = kind == InteractableKind.FortuneGacha ? 2 : 1;
             UpdatePromptLabel();
         }
 
@@ -181,6 +185,81 @@ namespace BlobKnight
                     CombatPoolManager.Instance?.PlayMilestoneConfetti(transform.position);
                     _customAction?.Invoke();
                     break;
+
+                case InteractableKind.BloodAltar:
+                    if (stats == null || !stats.TrySacrificeHp(2))
+                    {
+                        CombatAudio.Instance?.PlayUiClick();
+                        CombatPoolManager.Instance?.ShowFloatingText(
+                            transform.position + new Vector3(0f, 1.9f, 0f), "血量不足 (需保留 >2 HP)", Palette.UiHealth, 4.8f, 0.9f);
+                        return false;
+                    }
+                    _used = true;
+                    stats.DamageMultiplier += 0.35f;
+                    WeaponKind[] epicPool =
+                    {
+                        WeaponKind.ThunderFishKing,
+                        WeaponKind.OrbitalStarCannon,
+                        WeaponKind.FrostBoomerang,
+                        WeaponKind.GatlingBubble
+                    };
+                    WeaponData altarWep = WeaponData.CreatePreset(epicPool[UnityEngine.Random.Range(0, epicPool.Length)]);
+                    combat?.AddOrReplaceSecondaryWeapon(altarWep);
+                    if (_animatedPart != null) _animatedPart.gameObject.SetActive(false);
+                    CombatPoolManager.Instance?.PlayHitSparks(transform.position + new Vector3(0f, 1.3f, 0f), Palette.AltarGlow, 24);
+                    CombatPoolManager.Instance?.PlayMilestoneConfetti(transform.position);
+                    CombatPoolManager.Instance?.ShowFloatingText(
+                        transform.position + new Vector3(0f, 2.0f, 0f), $"血祭赐福: {altarWep.displayName} & 伤害+35%!", Palette.AltarGlow, 5.4f, 1.35f);
+                    CombatAudio.Instance?.PlayMilestone();
+                    CombatFeedback.Instance?.Shake(0.32f);
+                    break;
+
+                case InteractableKind.FortuneGacha:
+                    _usesRemaining = Mathf.Max(0, _usesRemaining - 1);
+                    if (_usesRemaining <= 0) _used = true;
+                    int roll = UnityEngine.Random.Range(0, 4);
+                    if (roll == 0)
+                    {
+                        WeaponData legWep = WeaponData.CreatePreset(
+                            UnityEngine.Random.value < 0.5f ? WeaponKind.ThunderFishKing : WeaponKind.OrbitalStarCannon);
+                        combat?.AddOrReplaceSecondaryWeapon(legWep);
+                        stats?.RestoreEnergy(100);
+                        CombatPoolManager.Instance?.PlayMilestoneConfetti(transform.position);
+                        CombatPoolManager.Instance?.ShowFloatingText(
+                            transform.position + new Vector3(0f, 2.0f, 0f), $"扭蛋大吉! {legWep.displayName}!", Palette.GachaGold, 5.6f, 1.3f);
+                        CombatAudio.Instance?.PlayMilestone();
+                    }
+                    else if (roll == 1)
+                    {
+                        stats?.Heal(2);
+                        stats?.RefillShield();
+                        if (stats != null) stats.DamageMultiplier += 0.15f;
+                        CombatPoolManager.Instance?.PlayHitSparks(transform.position + new Vector3(0f, 1.2f, 0f), Palette.AccentHeal, 18);
+                        CombatPoolManager.Instance?.ShowFloatingText(
+                            transform.position + new Vector3(0f, 2.0f, 0f), "扭蛋吉! +2血 满盾 伤害+15%!", Palette.AccentHeal, 5.2f, 1.2f);
+                        CombatAudio.Instance?.PlayPickup();
+                    }
+                    else if (roll == 2)
+                    {
+                        for (int c = 0; c < 6; c++)
+                            CombatPoolManager.Instance?.SpawnPickup(transform.position + new Vector3(0f, 0.8f, 0f), PickupKind.GoldCoin, 2, _hero, stats);
+                        CombatPoolManager.Instance?.PlayHitSparks(transform.position + new Vector3(0f, 1.2f, 0f), Palette.GachaGold, 20);
+                        CombatPoolManager.Instance?.ShowFloatingText(
+                            transform.position + new Vector3(0f, 2.0f, 0f), "扭蛋暴富! 爆出金币喷泉!", Palette.GachaGold, 5.2f, 1.15f);
+                        CombatAudio.Instance?.PlayMilestone();
+                    }
+                    else
+                    {
+                        for (int c = 0; c < 5; c++)
+                            CombatPoolManager.Instance?.SpawnPickup(transform.position + new Vector3(0f, 0.8f, 0f), PickupKind.GoldCoin, 2, _hero, stats);
+                        _customAction?.Invoke();
+                        CombatPoolManager.Instance?.ShowFloatingText(
+                            transform.position + new Vector3(0f, 2.0f, 0f), "整活陷阱! 自爆怪+双倍金币!", Palette.TrapWarn, 5.4f, 1.25f);
+                        CombatAudio.Instance?.PlayHit(true);
+                    }
+                    if (_used && _animatedPart != null) _animatedPart.gameObject.SetActive(false);
+                    UpdatePromptLabel();
+                    break;
             }
 
             if (ActiveHovered == this)
@@ -210,6 +289,12 @@ namespace BlobKnight
                     break;
                 case InteractableKind.NextFloorPortal:
                     PromptLabel = "[E] 踏入传送门 — 挑战下一层地牢!";
+                    break;
+                case InteractableKind.BloodAltar:
+                    PromptLabel = "[E] 血祭祭坛 (献祭 2 HP · 换传说神器+35%伤害!)";
+                    break;
+                case InteractableKind.FortuneGacha:
+                    PromptLabel = $"[E] 命运扭蛋机 ({_coinCost} 金币 · 剩 {_usesRemaining} 次)";
                     break;
             }
         }

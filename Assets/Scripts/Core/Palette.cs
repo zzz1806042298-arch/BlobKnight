@@ -145,6 +145,37 @@ namespace BlobKnight
         public static readonly Color DiffHard = Hex("#FF9B3D");
         public static readonly Color DiffInferno = Hex("#E63956");
 
+        // v2.0 Step 3: Stage 4 Frost Clockwork, Special Rooms, Traps, Elemental VFX & Buff Rarity
+        public static readonly Color FrostFloor = Hex("#2B4059");
+        public static readonly Color FrostFloorAlt = Hex("#35506E");
+        public static readonly Color FrostFloorMortar = Hex("#162336");
+        public static readonly Color FrostWall = Hex("#21344A");
+        public static readonly Color FrostWallMortar = Hex("#142130");
+        public static readonly Color FrostTrim = Hex("#C9A15B");
+        public static readonly Color FrostGlow = Hex("#6BF2FF");
+        public static readonly Color FrostBoss = Hex("#367CA8");
+        public static readonly Color FrostBanner = Hex("#27658A");
+        public static readonly Color FrostCarpet = Hex("#24425E");
+        public static readonly Color FrostFog = Hex("#162438");
+        public static readonly Color FrostRuneDecal = Hex("#7DF6FF");
+
+        public static readonly Color TrapMetal = Hex("#3A4252");
+        public static readonly Color TrapSpike = Hex("#D8E4F2");
+        public static readonly Color TrapWarn = Hex("#FF5940");
+        public static readonly Color AltarCrimson = Hex("#B82548");
+        public static readonly Color AltarGlow = Hex("#FF3D6E");
+        public static readonly Color GachaGold = Hex("#FFCA42");
+        public static readonly Color GachaGlass = Hex("#52DCFF");
+        public static readonly Color TrialViolet = Hex("#9E47FF");
+        public static readonly Color FrostIce = Hex("#7AF4FF");
+        public static readonly Color LightningCyan = Hex("#5CEBFF");
+
+        public static readonly Color RarityBlue = Hex("#4EB8FF");
+        public static readonly Color RarityPurple = Hex("#B86BFF");
+        public static readonly Color RarityGold = Hex("#FFD045");
+        public static readonly Color RarityCursed = Hex("#FF3E6C");
+        public static readonly Color CursedCardBg = Hex("#381B2C");
+
         // UI Theme
         public static readonly Color UiPanelBg = Hex("#1C2030");
         public static readonly Color UiPanelBorder = Hex("#475370");

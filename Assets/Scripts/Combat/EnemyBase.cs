@@ -14,7 +14,8 @@ namespace BlobKnight
         HealerShaman,
         KingSlime,
         MagmaTitan,
-        AstralArchmage
+        AstralArchmage,
+        CryoMechaLord
     }
 
     public enum EliteAffix
@@ -51,6 +52,7 @@ namespace BlobKnight
         private Transform _hpBarFill;
         private GameObject _telegraphBeam;
         private GameObject _laserBeamObj;
+        private GameObject _laserBeamObj2;
         private MeshRenderer _laserRenderer;
         private Renderer[] _renderers;
         private MaterialPropertyBlock _mpb;
@@ -76,9 +78,13 @@ namespace BlobKnight
         private float _tertiaryCooldown;
         private float _contactCooldown;
         private float _flashTimer;
+        private float _freezeTimer;
         private float _popTimer;
         private float _hopPhase;
         private float _spiralYaw;
+        private float _crossLaserTimer;
+        private float _crossLaserYaw;
+        private int _crossLaserPhase; // 0=idle, 1=telegraph, 2=firing
 
         // Charger / MagmaTitan charge state
         private int _chargePhase; // 0 = stalk, 1 = telegraph, 2 = charge, 3 = recover
@@ -95,13 +101,15 @@ namespace BlobKnight
         private bool _bombTriggered;
 
         public bool IsDead { get; private set; }
+        public bool IsFrozen => _freezeTimer > 0f;
         public EnemyArchetype Archetype => _archetype;
         public EliteAffix Affix => _affix;
         public bool IsElite => _affix != EliteAffix.None;
         public bool IsEnraged { get; private set; }
         public bool IsBoss => _archetype == EnemyArchetype.KingSlime
             || _archetype == EnemyArchetype.MagmaTitan
-            || _archetype == EnemyArchetype.AstralArchmage;
+            || _archetype == EnemyArchetype.AstralArchmage
+            || _archetype == EnemyArchetype.CryoMechaLord;
 
         public string BossDisplayTitle
         {
@@ -113,6 +121,7 @@ namespace BlobKnight
                     case EnemyArchetype.KingSlime: return prefix + "皇冠史莱姆大王 · 幽蓝古堡霸主";
                     case EnemyArchetype.MagmaTitan: return prefix + "熔岩巨蟹王 · 炙炎地心领主";
                     case EnemyArchetype.AstralArchmage: return prefix + "星穹大法师 · 紫晶圣殿主宰";
+                    case EnemyArchetype.CryoMechaLord: return prefix + "冰霜机甲领主 · 极寒齿轮主宰";
                     default: return prefix + _archetype.ToString();
                 }
             }
@@ -253,6 +262,16 @@ namespace BlobKnight
                     _cc.radius = 0.88f;
                     _cc.height = 2.0f;
                     _cc.center = new Vector3(0f, 1.0f, 0f);
+                    break;
+
+                case EnemyArchetype.CryoMechaLord:
+                    _maxHp = Mathf.RoundToInt(420 * scale);
+                    _moveSpeed = 2.85f;
+                    _contactDamage = 2;
+                    _deathColor = Palette.FrostGlow;
+                    _cc.radius = 1.08f;
+                    _cc.height = 2.15f;
+                    _cc.center = new Vector3(0f, 1.08f, 0f);
                     break;
 
                 default: // SlimeHopper
@@ -413,6 +432,34 @@ namespace BlobKnight
                     Part(PrimitiveType.Cube, "HaloRingB", _orbitGroup, new Vector3(0f, -0.98f, 0f), new Vector3(0f, 90f, 0f), new Vector3(1.65f, 0.05f, 0.14f), matEyeGlow);
                     break;
 
+                case EnemyArchetype.CryoMechaLord:
+                    // Armored frost-clockwork mech boss with twin cryo cannons, cyan visor & spinning brass back-gear!
+                    Part(PrimitiveType.Cube, "Torso", _visualRoot, new Vector3(0f, 1.18f, 0f), Vector3.zero, new Vector3(1.68f, 1.24f, 1.18f), matBoss);
+                    Part(PrimitiveType.Cube, "ChestCore", _visualRoot, new Vector3(0f, 1.22f, 0.56f), new Vector3(0f, 0f, 45f), new Vector3(0.42f, 0.42f, 0.18f), matGold);
+                    Part(PrimitiveType.Sphere, "ReactorGlow", _visualRoot, new Vector3(0f, 1.22f, 0.65f), Vector3.zero, new Vector3(0.26f, 0.26f, 0.16f), matEyeGlow);
+                    Part(PrimitiveType.Cube, "HeadBox", _visualRoot, new Vector3(0f, 1.98f, 0.06f), Vector3.zero, new Vector3(0.86f, 0.56f, 0.78f), matBoss);
+                    Part(PrimitiveType.Cube, "Visor", _visualRoot, new Vector3(0f, 2.00f, 0.44f), Vector3.zero, new Vector3(0.72f, 0.18f, 0.12f), matEyeGlow);
+                    Part(PrimitiveType.Cube, "ShoulderL", _visualRoot, new Vector3(-1.08f, 1.62f, 0f), new Vector3(0f, 0f, 14f), new Vector3(0.64f, 0.56f, 0.92f), matGold);
+                    Part(PrimitiveType.Cube, "ShoulderR", _visualRoot, new Vector3( 1.08f, 1.62f, 0f), new Vector3(0f, 0f, -14f), new Vector3(0.64f, 0.56f, 0.92f), matGold);
+                    Part(PrimitiveType.Cylinder, "CannonL", _visualRoot, new Vector3(-1.14f, 1.16f, 0.56f), new Vector3(90f, 0f, 0f), new Vector3(0.32f, 0.58f, 0.32f), matEyeDark);
+                    Part(PrimitiveType.Cylinder, "CannonR", _visualRoot, new Vector3( 1.14f, 1.16f, 0.56f), new Vector3(90f, 0f, 0f), new Vector3(0.32f, 0.58f, 0.32f), matEyeDark);
+                    Part(PrimitiveType.Sphere, "CannonTipL", _visualRoot, new Vector3(-1.14f, 1.16f, 1.10f), Vector3.zero, new Vector3(0.28f, 0.28f, 0.20f), matEyeGlow);
+                    Part(PrimitiveType.Sphere, "CannonTipR", _visualRoot, new Vector3( 1.14f, 1.16f, 1.10f), Vector3.zero, new Vector3(0.28f, 0.28f, 0.20f), matEyeGlow);
+                    Part(PrimitiveType.Cube, "LegL", _visualRoot, new Vector3(-0.48f, 0.34f, 0f), Vector3.zero, new Vector3(0.46f, 0.68f, 0.66f), matEyeDark);
+                    Part(PrimitiveType.Cube, "LegR", _visualRoot, new Vector3( 0.48f, 0.34f, 0f), Vector3.zero, new Vector3(0.46f, 0.68f, 0.66f), matEyeDark);
+                    var gear = new GameObject("BackClockworkGear");
+                    gear.transform.SetParent(_visualRoot, false);
+                    gear.transform.localPosition = new Vector3(0f, 1.56f, -0.78f);
+                    _orbitGroup = gear.transform;
+                    Part(PrimitiveType.Cube, "GearSpokeA", _orbitGroup, Vector3.zero, Vector3.zero, new Vector3(1.95f, 0.22f, 0.14f), matGold);
+                    Part(PrimitiveType.Cube, "GearSpokeB", _orbitGroup, Vector3.zero, new Vector3(0f, 90f, 0f), new Vector3(1.95f, 0.22f, 0.14f), matGold);
+                    Part(PrimitiveType.Cylinder, "GearHub", _orbitGroup, Vector3.zero, Vector3.zero, new Vector3(0.76f, 0.16f, 0.76f), matEyeGlow);
+                    _laserBeamObj = Part(PrimitiveType.Cube, "CrossLaserA", transform, new Vector3(0f, 0.85f, 0f), Vector3.zero, new Vector3(0.14f, 0.14f, 22f), matTelegraph);
+                    _laserBeamObj2 = Part(PrimitiveType.Cube, "CrossLaserB", transform, new Vector3(0f, 0.85f, 0f), new Vector3(0f, 90f, 0f), new Vector3(0.14f, 0.14f, 22f), matTelegraph);
+                    _laserBeamObj.SetActive(false);
+                    _laserBeamObj2.SetActive(false);
+                    break;
+
                 default: // SlimeHopper
                     Part(PrimitiveType.Sphere, "Body", _visualRoot, new Vector3(0f, 0.42f, 0f), Vector3.zero, new Vector3(0.96f, 0.82f, 0.96f), matSlime);
                     Part(PrimitiveType.Sphere, "EyeL", _visualRoot, new Vector3(-0.20f, 0.52f, 0.40f), Vector3.zero, new Vector3(0.16f, 0.18f, 0.12f), matEyeDark);
@@ -492,7 +539,7 @@ namespace BlobKnight
 
         private void BuildMiniHealthBar(Material matBg, Material matFill)
         {
-            float height = _archetype == EnemyArchetype.AstralArchmage ? 3.05f : (IsBoss ? 2.35f : (IsElite ? 2.02f : 1.72f));
+            float height = (_archetype == EnemyArchetype.AstralArchmage || _archetype == EnemyArchetype.CryoMechaLord) ? 3.10f : (IsBoss ? 2.35f : (IsElite ? 2.02f : 1.72f));
             float width = IsBoss ? 2.15f : (IsElite ? 1.32f : 1.05f);
 
             var barRoot = new GameObject("MiniHpBar");
@@ -516,13 +563,26 @@ namespace BlobKnight
             if (dt <= 0f) return;
 
             if (_contactCooldown > 0f) _contactCooldown -= dt;
-            if (_orbitGroup != null) _orbitGroup.Rotate(0f, (IsEnraged ? 210f : 130f) * dt, 0f, Space.Self);
-            if (_eliteRing != null) _eliteRing.Rotate(0f, 95f * dt, 0f, Space.World);
+            if (_freezeTimer > 0f)
+            {
+                _freezeTimer = Mathf.Max(0f, _freezeTimer - dt);
+                if (_freezeTimer <= 0f && _flashTimer <= 0f)
+                    SetEmission(IsEnraged ? Palette.BossBarEnrage * 0.25f : Palette.EmissionZero);
+            }
+            float freezeFactor = IsFrozen ? (IsBoss ? 0.55f : 0.25f) : 1f;
+            float aiDt = dt * freezeFactor;
+
+            if (_orbitGroup != null) _orbitGroup.Rotate(0f, (IsEnraged ? 210f : 130f) * aiDt, 0f, Space.Self);
+            if (_eliteRing != null) _eliteRing.Rotate(0f, 95f * aiDt, 0f, Space.World);
 
             if (_flashTimer > 0f)
             {
                 _flashTimer -= dt;
-                if (_flashTimer <= 0f) SetEmission(IsEnraged ? Palette.BossBarEnrage * 0.25f : Palette.EmissionZero);
+                if (_flashTimer <= 0f)
+                {
+                    if (IsFrozen) SetEmission(Palette.FrostIce * 0.65f);
+                    else SetEmission(IsEnraged ? Palette.BossBarEnrage * 0.25f : Palette.EmissionZero);
+                }
             }
 
             if (_popTimer > 0f)
@@ -556,18 +616,19 @@ namespace BlobKnight
             Vector3 moveVel;
             switch (_archetype)
             {
-                case EnemyArchetype.ArcaneMage:      moveVel = UpdateMageAI(dt, dirToHero, distToHero); break;
-                case EnemyArchetype.BeetleCharger:   moveVel = UpdateChargerAI(dt, dirToHero, distToHero, false); break;
-                case EnemyArchetype.BombSlime:       moveVel = UpdateBombSlimeAI(dt, dirToHero, distToHero); break;
-                case EnemyArchetype.LaserEye:        moveVel = UpdateLaserEyeAI(dt, dirToHero, distToHero); break;
-                case EnemyArchetype.HealerShaman:    moveVel = UpdateHealerShamanAI(dt, dirToHero, distToHero); break;
-                case EnemyArchetype.KingSlime:       moveVel = UpdateKingSlimeAI(dt, dirToHero, distToHero); break;
-                case EnemyArchetype.MagmaTitan:      moveVel = UpdateMagmaTitanAI(dt, dirToHero, distToHero); break;
-                case EnemyArchetype.AstralArchmage:  moveVel = UpdateAstralArchmageAI(dt, dirToHero, distToHero); break;
-                default:                             moveVel = UpdateSlimeAI(dt, dirToHero, distToHero); break;
+                case EnemyArchetype.ArcaneMage:      moveVel = UpdateMageAI(aiDt, dirToHero, distToHero); break;
+                case EnemyArchetype.BeetleCharger:   moveVel = UpdateChargerAI(aiDt, dirToHero, distToHero, false); break;
+                case EnemyArchetype.BombSlime:       moveVel = UpdateBombSlimeAI(aiDt, dirToHero, distToHero); break;
+                case EnemyArchetype.LaserEye:        moveVel = UpdateLaserEyeAI(aiDt, dirToHero, distToHero); break;
+                case EnemyArchetype.HealerShaman:    moveVel = UpdateHealerShamanAI(aiDt, dirToHero, distToHero); break;
+                case EnemyArchetype.KingSlime:       moveVel = UpdateKingSlimeAI(aiDt, dirToHero, distToHero); break;
+                case EnemyArchetype.MagmaTitan:      moveVel = UpdateMagmaTitanAI(aiDt, dirToHero, distToHero); break;
+                case EnemyArchetype.AstralArchmage:  moveVel = UpdateAstralArchmageAI(aiDt, dirToHero, distToHero); break;
+                case EnemyArchetype.CryoMechaLord:   moveVel = UpdateCryoMechaLordAI(aiDt, dirToHero, distToHero); break;
+                default:                             moveVel = UpdateSlimeAI(aiDt, dirToHero, distToHero); break;
             }
 
-            Vector3 totalMove = (moveVel + _knockbackVel) * dt;
+            Vector3 totalMove = (moveVel * freezeFactor + _knockbackVel) * dt;
             totalMove.y = -9.81f * dt;
             CollisionFlags flags = _cc.Move(totalMove);
 
@@ -907,6 +968,138 @@ namespace BlobKnight
             CombatPoolManager.Instance?.ShowFloatingText(dest + new Vector3(0f, 2.3f, 0f), "星界闪烁!", Palette.AstralGlow, 4.8f, 0.7f);
         }
 
+        private Vector3 UpdateCryoMechaLordAI(float dt, Vector3 dirToHero, float dist)
+        {
+            FaceDirection(dirToHero, dt, _crossLaserPhase == 2 ? 2.5f : 7f);
+
+            Vector3 move;
+            if (_crossLaserPhase > 0)
+                move = Vector3.zero;
+            else if (dist < 4.5f)
+                move = -dirToHero * (_moveSpeed * 0.7f);
+            else if (dist > 8.6f)
+                move = dirToHero * _moveSpeed;
+            else
+                move = Vector3.Cross(Vector3.up, dirToHero) * (_moveSpeed * 0.65f * Mathf.Sin(Time.time * 0.9f));
+
+            // Primary: 4-way freezing cryo fan
+            _attackCooldown -= dt;
+            if (_attackCooldown <= 0f && _crossLaserPhase == 0)
+            {
+                FireFanSpread(dirToHero, IsEnraged ? 5 : 4, IsEnraged ? 44f : 34f, 11.2f, 1 + _bonusBossDmg, Palette.FrostGlow);
+                _attackCooldown = (IsEnraged ? 1.55f : 2.1f) * _cooldownScale;
+            }
+
+            // Secondary: Snowflake burst (8-way normal, 16-way enraged blizzard!) + frost rings
+            _secondaryCooldown -= dt;
+            if (_secondaryCooldown <= 0f)
+            {
+                _spiralYaw += 19f;
+                FireRadialBurst(IsEnraged ? 16 : 8, IsEnraged ? 9.6f : 8.8f, 1 + _bonusBossDmg, Palette.FrostIce, _spiralYaw);
+                SpawnFrostHazardRings(IsEnraged ? 3 : 2);
+                _secondaryCooldown = (IsEnraged ? 2.5f : 3.2f) * _cooldownScale;
+            }
+
+            // Phase-2 Signature: Sweeping rotating Cross-Laser!
+            if (IsEnraged)
+            {
+                if (_crossLaserPhase == 0)
+                {
+                    _tertiaryCooldown -= dt;
+                    if (_tertiaryCooldown <= 0f)
+                    {
+                        _crossLaserPhase = 1;
+                        _crossLaserTimer = 0.65f;
+                        _crossLaserYaw = transform.eulerAngles.y;
+                        SetCrossLaserVisual(true, 0.14f);
+                        CombatPoolManager.Instance?.ShowFloatingText(transform.position + new Vector3(0f, 2.9f, 0f), "极寒十字激光!", Palette.FrostGlow, 5.6f, 0.9f);
+                    }
+                }
+                else if (_crossLaserPhase == 1)
+                {
+                    _crossLaserTimer -= dt;
+                    SetCrossLaserVisual(true, 0.14f + 0.05f * Mathf.Sin(Time.time * 36f));
+                    if (_crossLaserTimer <= 0f)
+                    {
+                        _crossLaserPhase = 2;
+                        _crossLaserTimer = 1.25f;
+                        CombatFeedback.Instance?.Shake(0.28f);
+                        CombatAudio.Instance?.PlayLightningZap();
+                    }
+                }
+                else
+                {
+                    _crossLaserTimer -= dt;
+                    _crossLaserYaw += 52f * dt;
+                    SetCrossLaserVisual(true, 0.40f);
+                    CheckCrossLaserHit();
+                    if (_crossLaserTimer <= 0f)
+                    {
+                        _crossLaserPhase = 0;
+                        _tertiaryCooldown = 4.2f * _cooldownScale;
+                        SetCrossLaserVisual(false, 0.14f);
+                    }
+                }
+            }
+
+            return move;
+        }
+
+        private void SetCrossLaserVisual(bool active, float width)
+        {
+            if (_laserBeamObj != null)
+            {
+                _laserBeamObj.SetActive(active);
+                if (active)
+                {
+                    _laserBeamObj.transform.rotation = Quaternion.Euler(0f, _crossLaserYaw, 0f);
+                    _laserBeamObj.transform.localScale = new Vector3(width, width, 22f);
+                }
+            }
+            if (_laserBeamObj2 != null)
+            {
+                _laserBeamObj2.SetActive(active);
+                if (active)
+                {
+                    _laserBeamObj2.transform.rotation = Quaternion.Euler(0f, _crossLaserYaw + 90f, 0f);
+                    _laserBeamObj2.transform.localScale = new Vector3(width, width, 22f);
+                }
+            }
+        }
+
+        private void CheckCrossLaserHit()
+        {
+            if (_hero == null || _heroStats == null) return;
+            Vector3 rel = _hero.position - transform.position;
+            rel.y = 0f;
+            if (rel.magnitude > 11.2f) return;
+
+            Vector3 dirA = Quaternion.Euler(0f, _crossLaserYaw, 0f) * Vector3.forward;
+            Vector3 dirB = Quaternion.Euler(0f, _crossLaserYaw + 90f, 0f) * Vector3.forward;
+            float distA = Mathf.Abs(Vector3.Cross(dirA, rel).y);
+            float distB = Mathf.Abs(Vector3.Cross(dirB, rel).y);
+            if (distA <= 0.62f || distB <= 0.62f)
+            {
+                if (_heroStats.TakeDamage(1 + _bonusBossDmg))
+                {
+                    CombatAudio.Instance?.PlayPlayerHurt(_heroStats.CurrentShield > 0);
+                    CombatFeedback.Instance?.Shake(0.28f);
+                }
+            }
+        }
+
+        private void SpawnFrostHazardRings(int count)
+        {
+            if (_hero == null) return;
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 target = i == 0
+                    ? _hero.position
+                    : _hero.position + new Vector3(UnityEngine.Random.Range(-4.4f, 4.4f), 0f, UnityEngine.Random.Range(-3.2f, 3.2f));
+                SpawnHazardRing(target, 2.3f, 0.85f, 1 + _bonusBossDmg, 0, Palette.FrostIce);
+            }
+        }
+
         private Vector3 UpdateMageAI(float dt, Vector3 dirToHero, float dist)
         {
             FaceDirection(dirToHero, dt, 11f);
@@ -1034,11 +1227,30 @@ namespace BlobKnight
             ring.Initialize(radius, delay, heroDmg, friendlyFire, _hero, _heroStats, _matTelegraph, _matGold, sparkCol);
         }
 
+        public void ApplyFreeze(float duration)
+        {
+            if (IsDead || duration <= 0f) return;
+            bool wasFrozen = IsFrozen;
+            float applied = IsBoss ? duration * 0.55f : duration;
+            _freezeTimer = Mathf.Max(_freezeTimer, applied);
+            if (_flashTimer <= 0f)
+                SetEmission(Palette.FrostIce * 0.65f);
+            if (!wasFrozen)
+            {
+                CombatAudio.Instance?.PlayFreezeChime();
+                CombatPoolManager.Instance?.ShowFloatingText(
+                    transform.position + new Vector3(0f, 1.9f, 0f), "冰冻!", Palette.FrostIce, 4.8f, 0.65f);
+            }
+        }
+
         public void TakeDamage(int damage, bool isCrit, Vector3 knockbackImpulse, Vector3 hitPoint)
         {
             if (IsDead) return;
 
             int finalDmg = (_affix == EliteAffix.Armored && !isCrit) ? Mathf.Max(1, Mathf.RoundToInt(damage * 0.75f)) : damage;
+            bool shattered = isCrit && IsFrozen;
+            if (shattered)
+                finalDmg = Mathf.RoundToInt(finalDmg * 1.25f);
             _currentHp = Mathf.Max(0, _currentHp - finalDmg);
             _knockbackVel += knockbackImpulse * (IsBoss ? 0.30f : (IsElite ? 0.65f : 1.0f));
             _flashTimer = 0.08f;
@@ -1047,8 +1259,8 @@ namespace BlobKnight
 
             UpdateHealthBarVisual();
 
-            string numText = isCrit ? $"{finalDmg}!" : finalDmg.ToString();
-            Color numCol = isCrit ? Palette.CritGold : Palette.UiTextLight;
+            string numText = shattered ? $"碎冰 {finalDmg}!" : (isCrit ? $"{finalDmg}!" : finalDmg.ToString());
+            Color numCol = shattered ? Palette.FrostIce : (isCrit ? Palette.CritGold : Palette.UiTextLight);
             CombatPoolManager.Instance?.ShowFloatingText(
                 transform.position + new Vector3(0f, 1.65f, 0f), numText, numCol, isCrit ? 6.2f : 4.8f, 0.60f);
             CombatAudio.Instance?.PlayHit(isCrit);
@@ -1086,6 +1298,12 @@ namespace BlobKnight
             {
                 SpawnMagmaMeteors(3);
             }
+            else if (_archetype == EnemyArchetype.CryoMechaLord)
+            {
+                SummonRequested?.Invoke(EnemyArchetype.LaserEye, transform.position + new Vector3(-3.2f, 0f, 0.5f), false);
+                SummonRequested?.Invoke(EnemyArchetype.LaserEye, transform.position + new Vector3( 3.2f, 0f, 0.5f), false);
+                FireRadialBurst(16, 9.6f, 1 + _bonusBossDmg, Palette.FrostIce);
+            }
         }
 
         private void UpdateHealthBarVisual()
@@ -1106,6 +1324,7 @@ namespace BlobKnight
             IsDead = true;
             if (_telegraphBeam != null) _telegraphBeam.SetActive(false);
             if (_laserBeamObj != null) _laserBeamObj.SetActive(false);
+            if (_laserBeamObj2 != null) _laserBeamObj2.SetActive(false);
 
             // Special enemy death: BombSlime always leaves a delayed explosive ring (chain-kills nearby monsters too!)
             if (_archetype == EnemyArchetype.BombSlime)

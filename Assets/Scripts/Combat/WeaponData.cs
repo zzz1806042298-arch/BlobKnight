@@ -10,7 +10,11 @@ namespace BlobKnight
         JadeStaff,
         SaltedFishCannon,
         BounceBubbleGun,
-        LaserBanana
+        LaserBanana,
+        ThunderFishKing,
+        GatlingBubble,
+        FrostBoomerang,
+        OrbitalStarCannon
     }
 
     /// <summary>
@@ -36,6 +40,8 @@ namespace BlobKnight
         public int baseBounces;
         public int basePierce;
         public float baseSplashRadius;
+        public bool grantsFreeze;
+        public bool grantsChainLightning;
         public Color boltColor;
 
         public static WeaponData CreatePreset(WeaponKind kind)
@@ -144,6 +150,94 @@ namespace BlobKnight
                         shakeImpulse = 0.14f,
                         basePierce = 2,
                         boltColor = Palette.BananaGold
+                    };
+
+                case WeaponKind.ThunderFishKing:
+                    return new WeaponData
+                    {
+                        kind = WeaponKind.ThunderFishKing,
+                        displayName = "雷神咸鱼王",
+                        subtitle = "传说 · 弹射雷鱼+闪电",
+                        damage = 34,
+                        energyCost = 4,
+                        shotsPerSecond = 2.3f,
+                        pelletsPerShot = 1,
+                        spreadAngleDeg = 3f,
+                        projectileSpeed = 22f,
+                        projectileScale = 0.48f,
+                        critChance = 0.30f,
+                        knockback = 11f,
+                        recoilKick = 0.25f,
+                        shakeImpulse = 0.28f,
+                        baseBounces = 2,
+                        baseSplashRadius = 2.8f,
+                        grantsChainLightning = true,
+                        boltColor = Palette.LightningCyan
+                    };
+
+                case WeaponKind.GatlingBubble:
+                    return new WeaponData
+                    {
+                        kind = WeaponKind.GatlingBubble,
+                        displayName = "加特林泡泡机",
+                        subtitle = "史诗 · 11发/秒 弹墙风暴",
+                        damage = 8,
+                        energyCost = 1,
+                        shotsPerSecond = 11.0f,
+                        pelletsPerShot = 1,
+                        spreadAngleDeg = 13f,
+                        projectileSpeed = 24f,
+                        projectileScale = 0.23f,
+                        critChance = 0.16f,
+                        knockback = 2.2f,
+                        recoilKick = 0.08f,
+                        shakeImpulse = 0.06f,
+                        baseBounces = 2,
+                        boltColor = Palette.PortalViolet
+                    };
+
+                case WeaponKind.FrostBoomerang:
+                    return new WeaponData
+                    {
+                        kind = WeaponKind.FrostBoomerang,
+                        displayName = "极寒回旋镖",
+                        subtitle = "史诗 · 3穿冰晶+强力冻结",
+                        damage = 20,
+                        energyCost = 2,
+                        shotsPerSecond = 3.1f,
+                        pelletsPerShot = 1,
+                        spreadAngleDeg = 4f,
+                        projectileSpeed = 25f,
+                        projectileScale = 0.38f,
+                        critChance = 0.24f,
+                        knockback = 4.5f,
+                        recoilKick = 0.13f,
+                        shakeImpulse = 0.12f,
+                        basePierce = 3,
+                        grantsFreeze = true,
+                        boltColor = Palette.FrostIce
+                    };
+
+                case WeaponKind.OrbitalStarCannon:
+                    return new WeaponData
+                    {
+                        kind = WeaponKind.OrbitalStarCannon,
+                        displayName = "轨道星光炮",
+                        subtitle = "传说 · 4穿重炮+星爆",
+                        damage = 44,
+                        energyCost = 6,
+                        shotsPerSecond = 1.45f,
+                        pelletsPerShot = 1,
+                        spreadAngleDeg = 2f,
+                        projectileSpeed = 30f,
+                        projectileScale = 0.46f,
+                        critChance = 0.38f,
+                        knockback = 12f,
+                        recoilKick = 0.30f,
+                        shakeImpulse = 0.32f,
+                        basePierce = 4,
+                        baseSplashRadius = 3.0f,
+                        boltColor = Palette.RarityGold
                     };
 
                 default:

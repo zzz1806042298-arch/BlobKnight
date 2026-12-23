@@ -16,6 +16,7 @@ namespace BlobKnight
         [SerializeField] private float shakeMultiplier = 1f;
 
         private Coroutine _hitStopRoutine;
+        private Coroutine _bulletTimeRoutine;
 
         private void Awake()
         {
@@ -39,18 +40,40 @@ namespace BlobKnight
 
         public void HitStop(float durationSeconds = 0.045f)
         {
-            if (GameLoop.Instance != null && GameLoop.Instance.State == RunState.Paused) return;
+            if (GameLoop.Instance != null && GameLoop.Instance.State != RunState.Running) return;
+            if (_bulletTimeRoutine != null)
+            {
+                StopCoroutine(_bulletTimeRoutine);
+                _bulletTimeRoutine = null;
+            }
             if (_hitStopRoutine != null) StopCoroutine(_hitStopRoutine);
             _hitStopRoutine = StartCoroutine(DoHitStop(Mathf.Clamp(durationSeconds, 0.02f, 0.09f)));
+        }
+
+        public void TriggerBulletTime(float duration = 0.45f, float scale = 0.55f)
+        {
+            if (GameLoop.Instance != null && GameLoop.Instance.State != RunState.Running) return;
+            if (_hitStopRoutine != null) return;
+            if (_bulletTimeRoutine != null) StopCoroutine(_bulletTimeRoutine);
+            _bulletTimeRoutine = StartCoroutine(DoBulletTime(Mathf.Clamp(duration, 0.12f, 1.2f), Mathf.Clamp(scale, 0.25f, 0.85f)));
         }
 
         private IEnumerator DoHitStop(float duration)
         {
             Time.timeScale = 0.06f;
             yield return new WaitForSecondsRealtime(duration);
-            if (GameLoop.Instance == null || GameLoop.Instance.State != RunState.Paused)
+            if (GameLoop.Instance == null || GameLoop.Instance.State == RunState.Running)
                 Time.timeScale = 1f;
             _hitStopRoutine = null;
+        }
+
+        private IEnumerator DoBulletTime(float duration, float scale)
+        {
+            Time.timeScale = scale;
+            yield return new WaitForSecondsRealtime(duration);
+            if (GameLoop.Instance == null || GameLoop.Instance.State == RunState.Running)
+                Time.timeScale = 1f;
+            _bulletTimeRoutine = null;
         }
     }
 }

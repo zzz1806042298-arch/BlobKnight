@@ -170,7 +170,7 @@ namespace BlobKnight
 
         public void SelectStartFloor(int floor)
         {
-            int clamped = Mathf.Clamp(floor, 1, 3);
+            int clamped = Mathf.Clamp(floor, 1, 4);
             if (SelectedStartFloor == clamped) return;
             SelectedStartFloor = clamped;
             CurrentFloor = clamped;
@@ -234,8 +234,12 @@ namespace BlobKnight
         {
             Kills++;
             var stats = FindAnyObjectByType<HeroStats>();
-            if (stats != null && stats.KillEnergyBonus > 0)
-                stats.RestoreEnergy(stats.KillEnergyBonus);
+            if (stats != null)
+            {
+                if (stats.KillEnergyBonus > 0)
+                    stats.RestoreEnergy(stats.KillEnergyBonus);
+                stats.RecordKillForVampire();
+            }
             StatsChanged?.Invoke();
         }
 
@@ -244,8 +248,10 @@ namespace BlobKnight
             if (amount <= 0) return;
             int scaled = Mathf.Max(1, Mathf.RoundToInt(amount * ActiveDifficulty.CoinRewardMult));
             var stats = FindAnyObjectByType<HeroStats>();
-            int finalAmt = (stats != null && stats.DoubleCoins) ? scaled * 2 : scaled;
-            Coins += finalAmt;
+            int mult = 1;
+            if (stats != null)
+                mult = stats.DoubleCoins ? Mathf.Max(2, stats.CoinMultiplier) : Mathf.Max(1, stats.CoinMultiplier);
+            Coins += scaled * mult;
             StatsChanged?.Invoke();
         }
 
@@ -258,10 +264,20 @@ namespace BlobKnight
             return true;
         }
 
-        public void TriggerBuffSelection()
+        public void TriggerBuffSelection(bool epicOrHigher = false)
         {
             if (State != RunState.Running) return;
-            PendingBuffChoices = RoguelikeBuffData.RollThreeChoices();
+            PendingBuffChoices = RoguelikeBuffData.RollThreeChoices(epicOrHigher);
+            Time.timeScale = 0f;
+            CombatAudio.Instance?.SetPausedDucking(true);
+            SetState(RunState.ChoosingBuff);
+            BuffChoiceOpened?.Invoke(PendingBuffChoices);
+        }
+
+        public void TriggerShowcaseBuffSelection(List<RoguelikeBuffData> forcedChoices)
+        {
+            if (forcedChoices == null || forcedChoices.Count == 0) return;
+            PendingBuffChoices = forcedChoices;
             Time.timeScale = 0f;
             CombatAudio.Instance?.SetPausedDucking(true);
             SetState(RunState.ChoosingBuff);

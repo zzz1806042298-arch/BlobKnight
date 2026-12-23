@@ -28,6 +28,8 @@ namespace BlobKnight
         private int _bouncesLeft;
         private int _pierceLeft;
         private float _splashRadius;
+        private bool _applyFreeze;
+        private bool _applyChainLightning;
         private Color _tint;
         private bool _active;
 
@@ -47,7 +49,8 @@ namespace BlobKnight
             Vector3 startPos, Vector3 dir, float speed, int damage, bool isCrit,
             float knockback, bool fromPlayer, float scale, Color color,
             float maxLifetime, Action<Projectile> onRelease,
-            int bounces = 0, int pierce = 0, float splashRadius = 0f)
+            int bounces = 0, int pierce = 0, float splashRadius = 0f,
+            bool applyFreeze = false, bool applyChainLightning = false)
         {
             _releaseCallback = onRelease;
             dir.y = 0f;
@@ -62,6 +65,8 @@ namespace BlobKnight
             _bouncesLeft = Mathf.Max(0, bounces);
             _pierceLeft = Mathf.Max(0, pierce);
             _splashRadius = Mathf.Max(0f, splashRadius);
+            _applyFreeze = applyFreeze;
+            _applyChainLightning = applyChainLightning;
             _tint = color;
             _active = true;
             _hitEnemies.Clear();
@@ -161,6 +166,10 @@ namespace BlobKnight
                     {
                         _hitEnemies.Add(enemy);
                         enemy.TakeDamage(_damage, _isCrit, _direction * _knockback, hitPoint);
+                        if (_applyFreeze)
+                            enemy.ApplyFreeze(1.35f);
+                        if (_applyChainLightning)
+                            ApplyChainLightning(enemy);
                         if (_splashRadius > 0.1f)
                             ApplySplashDamage(hitPoint, enemy);
 
@@ -218,6 +227,51 @@ namespace BlobKnight
             }
 
             transform.position += _direction * stepDist;
+        }
+
+        private void ApplyChainLightning(EnemyBase originEnemy)
+        {
+            if (originEnemy == null) return;
+            Vector3 originPos = originEnemy.transform.position + new Vector3(0f, 0.85f, 0f);
+            var list = WaveArenaManager.ActiveEnemies;
+
+            // Find up to 2 nearest other living enemies within 5.2m
+            EnemyBase best1 = null, best2 = null;
+            float d1 = 5.2f * 5.2f, d2 = 5.2f * 5.2f;
+            for (int i = 0; i < list.Count; i++)
+            {
+                EnemyBase e = list[i];
+                if (e == null || e.IsDead || e == originEnemy) continue;
+                float sq = (e.transform.position - originEnemy.transform.position).sqrMagnitude;
+                if (sq < d1)
+                {
+                    d2 = d1; best2 = best1;
+                    d1 = sq; best1 = e;
+                }
+                else if (sq < d2)
+                {
+                    d2 = sq; best2 = e;
+                }
+            }
+
+            int arcDmg = Mathf.Max(6, Mathf.RoundToInt(_damage * 0.55f));
+            bool zappedAny = false;
+            if (best1 != null && !best1.IsDead)
+            {
+                zappedAny = true;
+                CombatPoolManager.Instance?.SpawnLightningBeam(originPos, best1.transform.position + new Vector3(0f, 0.85f, 0f));
+                best1.TakeDamage(arcDmg, false, Vector3.zero, best1.transform.position + new Vector3(0f, 0.7f, 0f));
+                CombatPoolManager.Instance?.PlayHitSparks(best1.transform.position + new Vector3(0f, 0.8f, 0f), Palette.LightningCyan, 6);
+            }
+            if (best2 != null && !best2.IsDead)
+            {
+                zappedAny = true;
+                CombatPoolManager.Instance?.SpawnLightningBeam(originPos, best2.transform.position + new Vector3(0f, 0.85f, 0f));
+                best2.TakeDamage(arcDmg, false, Vector3.zero, best2.transform.position + new Vector3(0f, 0.7f, 0f));
+                CombatPoolManager.Instance?.PlayHitSparks(best2.transform.position + new Vector3(0f, 0.8f, 0f), Palette.LightningCyan, 6);
+            }
+            if (zappedAny)
+                CombatAudio.Instance?.PlayLightningZap();
         }
 
         private void ApplySplashDamage(Vector3 center, EnemyBase alreadyHit)

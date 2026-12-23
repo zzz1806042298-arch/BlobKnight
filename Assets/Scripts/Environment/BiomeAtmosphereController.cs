@@ -96,6 +96,21 @@ namespace BlobKnight
                     vel.z = new ParticleSystem.MinMaxCurve(-0.28f, 0.28f);
                     break;
 
+                case 3: // Frost Clockwork: crisp drifting snow & ice crystals
+                    RenderSettings.fogColor = Palette.FrostFog;
+                    if (_sunLight != null)
+                    {
+                        _sunLight.color = Palette.FrostIce;
+                        _sunLight.intensity = 1.24f;
+                    }
+                    main.startColor = new ParticleSystem.MinMaxGradient(Palette.FrostIce, Palette.DustMote);
+                    main.startSize = new ParticleSystem.MinMaxCurve(0.10f, 0.22f);
+                    main.startLifetime = new ParticleSystem.MinMaxCurve(2.8f, 4.8f);
+                    vel.x = new ParticleSystem.MinMaxCurve(-0.50f, -0.15f);
+                    vel.y = new ParticleSystem.MinMaxCurve(-1.40f, -0.65f);
+                    vel.z = new ParticleSystem.MinMaxCurve(-0.22f, 0.22f);
+                    break;
+
                 default: // Crypt of Slimes: cozy drifting golden dust motes
                     RenderSettings.fogColor = Palette.CryptFog;
                     if (_sunLight != null)

@@ -153,6 +153,13 @@ namespace BlobKnight
             bossHpNumbersText = numTxt;
         }
 
+        public void BindStageSelector(Button[] btns, Image[] bgs, TextMeshProUGUI[] labels)
+        {
+            stageSelectButtons = btns;
+            stageSelectBgs = bgs;
+            stageSelectLabels = labels;
+        }
+
         public void BindDifficultySelector(Button[] btns, Image[] bgs, TextMeshProUGUI[] labels)
         {
             diffSelectButtons = btns;
@@ -660,7 +667,8 @@ namespace BlobKnight
             }
 
             float rows = Mathf.Max(1, maxY - minY);
-            float cellX = 52f;
+            float cols = Mathf.Max(1, maxX - minX);
+            float cellX = cols >= 2 ? 48f : 52f;
             float cellY = rows >= 3 ? 33f : 38f;
             Vector2 centerGrid = new Vector2((minX + maxX) * 0.5f, (minY + maxY) * 0.5f);
             Vector2 mapCenterOffset = new Vector2(0f, -10f);
@@ -694,6 +702,14 @@ namespace BlobKnight
                     case DungeonRoomType.Shop:
                         col = Palette.AccentEnergy;
                         shortLabel = "商";
+                        break;
+                    case DungeonRoomType.Shrine:
+                        col = Palette.AltarGlow;
+                        shortLabel = "祭";
+                        break;
+                    case DungeonRoomType.Trial:
+                        col = node.Cleared ? Palette.DoorOpen : Palette.TrialViolet;
+                        shortLabel = "试";
                         break;
                     case DungeonRoomType.Boss:
                         col = node.Cleared ? Palette.DoorOpen : Palette.UiHealth;
@@ -766,14 +782,24 @@ namespace BlobKnight
                 if (!has) continue;
 
                 RoguelikeBuffData b = choices[i];
+                Color rarityCol = b.GetRarityColor();
+                if (buffCardButtons != null && i < buffCardButtons.Length && buffCardButtons[i] != null)
+                {
+                    var cardImg = buffCardButtons[i].GetComponent<Image>();
+                    if (cardImg != null)
+                        cardImg.color = b.rarity == BuffRarity.Cursed ? Palette.CursedCardBg : Palette.BuffCardBg;
+                    var outline = buffCardButtons[i].GetComponent<Outline>();
+                    if (outline != null)
+                        outline.effectColor = rarityCol;
+                }
                 if (buffCardAccentBars != null && i < buffCardAccentBars.Length && buffCardAccentBars[i] != null)
-                    buffCardAccentBars[i].color = b.accentColor;
+                    buffCardAccentBars[i].color = rarityCol;
                 if (buffCardTitles != null && i < buffCardTitles.Length && buffCardTitles[i] != null)
                     buffCardTitles[i].text = $"[{i + 1}] {b.title}";
                 if (buffCardTags != null && i < buffCardTags.Length && buffCardTags[i] != null)
                 {
-                    buffCardTags[i].text = b.tag;
-                    buffCardTags[i].color = b.accentColor;
+                    buffCardTags[i].text = $"{b.GetRarityBadge()} {b.tag}";
+                    buffCardTags[i].color = rarityCol;
                 }
                 if (buffCardDescs != null && i < buffCardDescs.Length && buffCardDescs[i] != null)
                     buffCardDescs[i].text = b.description;
@@ -808,8 +834,8 @@ namespace BlobKnight
                 {
                     if (!won)
                         endTitleText.text = "黄胖团倒下了...";
-                    else if (floor == 3)
-                        endTitleText.text = "全三关大通关! 地牢之王诞生!";
+                    else if (floor == 4)
+                        endTitleText.text = "全四关大通关! 极寒地牢霸主诞生!";
                     else
                         endTitleText.text = $"{curSt.Code} · {curSt.Name} 通关胜利!";
                     endTitleText.color = won ? Palette.HeroBody : Palette.UiHealth;
@@ -826,7 +852,7 @@ namespace BlobKnight
                     endNextFloorButton.gameObject.SetActive(won);
                 if (endNextFloorLabel != null && won)
                 {
-                    endNextFloorLabel.text = floor < 3
+                    endNextFloorLabel.text = floor < 4
                         ? $"进入{nextSt.Code}: {nextSt.Name}"
                         : $"挑战无尽 {floor + 1} 层 ({nextSt.Name})";
                 }

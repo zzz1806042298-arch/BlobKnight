@@ -70,6 +70,53 @@ namespace BlobKnight
                     muzzle = CreateMuzzle(root.transform, new Vector3(0f, 0.11f, 0.60f));
                     break;
 
+                case WeaponKind.ThunderFishKing:
+                    // Armored legendary Thunder Salted Fish King with golden crown & cyan lightning dorsal fins!
+                    Part(PrimitiveType.Cube, "KingTail", root.transform, new Vector3(0f, 0.03f, -0.06f), new Vector3(0f, 0f, 45f), new Vector3(0.16f, 0.28f, 0.16f), matGold);
+                    Part(PrimitiveType.Sphere, "KingBody", root.transform, new Vector3(0f, 0.05f, 0.32f), Vector3.zero, new Vector3(0.24f, 0.30f, 0.78f), fishMain);
+                    Part(PrimitiveType.Sphere, "KingBelly", root.transform, new Vector3(0f, -0.03f, 0.32f), Vector3.zero, new Vector3(0.18f, 0.15f, 0.62f), fishSub);
+                    Part(PrimitiveType.Cube, "ArmorBelt", root.transform, new Vector3(0f, 0.05f, 0.34f), Vector3.zero, new Vector3(0.26f, 0.26f, 0.12f), matGold);
+                    Part(PrimitiveType.Cube, "BoltFinA", root.transform, new Vector3(0f, 0.22f, 0.18f), new Vector3(-28f, 0f, 0f), new Vector3(0.06f, 0.18f, 0.14f), matAccent);
+                    Part(PrimitiveType.Cube, "BoltFinB", root.transform, new Vector3(0f, 0.24f, 0.38f), new Vector3(24f, 0f, 0f), new Vector3(0.06f, 0.20f, 0.14f), matAccent);
+                    Part(PrimitiveType.Cylinder, "Crown", root.transform, new Vector3(0f, 0.20f, 0.56f), new Vector3(16f, 0f, 0f), new Vector3(0.14f, 0.08f, 0.14f), matGold);
+                    Part(PrimitiveType.Sphere, "EyeL", root.transform, new Vector3(-0.10f, 0.10f, 0.56f), Vector3.zero, new Vector3(0.07f, 0.07f, 0.07f), matAccent);
+                    Part(PrimitiveType.Sphere, "EyeR", root.transform, new Vector3( 0.10f, 0.10f, 0.56f), Vector3.zero, new Vector3(0.07f, 0.07f, 0.07f), matAccent);
+                    muzzle = CreateMuzzle(root.transform, new Vector3(0f, 0.05f, 0.80f));
+                    break;
+
+                case WeaponKind.GatlingBubble:
+                    // Rotary 4-barrel bubble minigun with oversized glowing tank
+                    Part(PrimitiveType.Cube, "Grip", root.transform, new Vector3(0f, -0.09f, -0.04f), new Vector3(14f, 0f, 0f), new Vector3(0.09f, 0.20f, 0.11f), matGold);
+                    Part(PrimitiveType.Cube, "Housing", root.transform, new Vector3(0f, 0.02f, 0.14f), Vector3.zero, new Vector3(0.20f, 0.20f, 0.32f), matMetal);
+                    Part(PrimitiveType.Sphere, "HugeBubbleTank", root.transform, new Vector3(0f, 0.20f, 0.14f), Vector3.zero, new Vector3(0.28f, 0.28f, 0.30f), matAccent);
+                    Part(PrimitiveType.Cylinder, "BarrelTL", root.transform, new Vector3(-0.05f, 0.07f, 0.44f), new Vector3(90f, 0f, 0f), new Vector3(0.055f, 0.20f, 0.055f), matMetal);
+                    Part(PrimitiveType.Cylinder, "BarrelTR", root.transform, new Vector3( 0.05f, 0.07f, 0.44f), new Vector3(90f, 0f, 0f), new Vector3(0.055f, 0.20f, 0.055f), matMetal);
+                    Part(PrimitiveType.Cylinder, "BarrelBL", root.transform, new Vector3(-0.05f, -0.03f, 0.44f), new Vector3(90f, 0f, 0f), new Vector3(0.055f, 0.20f, 0.055f), matMetal);
+                    Part(PrimitiveType.Cylinder, "BarrelBR", root.transform, new Vector3( 0.05f, -0.03f, 0.44f), new Vector3(90f, 0f, 0f), new Vector3(0.055f, 0.20f, 0.055f), matMetal);
+                    Part(PrimitiveType.Cylinder, "MuzzleRing", root.transform, new Vector3(0f, 0.02f, 0.56f), new Vector3(90f, 0f, 0f), new Vector3(0.18f, 0.04f, 0.18f), matGold);
+                    muzzle = CreateMuzzle(root.transform, new Vector3(0f, 0.02f, 0.68f));
+                    break;
+
+                case WeaponKind.FrostBoomerang:
+                    // V-shaped glowing frost crescent boomerang with brass clockwork hub
+                    Part(PrimitiveType.Cylinder, "BrassHub", root.transform, new Vector3(0f, 0.02f, 0.18f), Vector3.zero, new Vector3(0.18f, 0.08f, 0.18f), matGold);
+                    Part(PrimitiveType.Cube, "WingL", root.transform, new Vector3(-0.18f, 0.02f, 0.34f), new Vector3(0f, -34f, 0f), new Vector3(0.10f, 0.06f, 0.44f), matAccent);
+                    Part(PrimitiveType.Cube, "WingR", root.transform, new Vector3( 0.18f, 0.02f, 0.34f), new Vector3(0f,  34f, 0f), new Vector3(0.10f, 0.06f, 0.44f), matAccent);
+                    Part(PrimitiveType.Sphere, "IceCore", root.transform, new Vector3(0f, 0.08f, 0.18f), Vector3.zero, new Vector3(0.11f, 0.11f, 0.11f), matAccent);
+                    muzzle = CreateMuzzle(root.transform, new Vector3(0f, 0.02f, 0.56f));
+                    break;
+
+                case WeaponKind.OrbitalStarCannon:
+                    // Twin-rail heavy legendary cannon cradling a floating golden star core!
+                    Part(PrimitiveType.Cube, "Grip", root.transform, new Vector3(0f, -0.09f, -0.04f), new Vector3(14f, 0f, 0f), new Vector3(0.10f, 0.22f, 0.12f), matGrip);
+                    Part(PrimitiveType.Cube, "Receiver", root.transform, new Vector3(0f, 0.03f, 0.16f), Vector3.zero, new Vector3(0.24f, 0.20f, 0.38f), matMetal);
+                    Part(PrimitiveType.Cube, "RailL", root.transform, new Vector3(-0.12f, 0.04f, 0.48f), Vector3.zero, new Vector3(0.08f, 0.12f, 0.56f), matMetal);
+                    Part(PrimitiveType.Cube, "RailR", root.transform, new Vector3( 0.12f, 0.04f, 0.48f), Vector3.zero, new Vector3(0.08f, 0.12f, 0.56f), matMetal);
+                    Part(PrimitiveType.Cube, "GoldGuard", root.transform, new Vector3(0f, 0.04f, 0.34f), Vector3.zero, new Vector3(0.32f, 0.08f, 0.12f), matGold);
+                    Part(PrimitiveType.Cube, "StarCore", root.transform, new Vector3(0f, 0.04f, 0.50f), new Vector3(45f, 45f, 0f), new Vector3(0.18f, 0.18f, 0.18f), matAccent);
+                    muzzle = CreateMuzzle(root.transform, new Vector3(0f, 0.04f, 0.80f));
+                    break;
+
                 default:
                     Part(PrimitiveType.Cube, "Grip", root.transform, new Vector3(0f, -0.07f, -0.02f), new Vector3(16f, 0f, 0f), new Vector3(0.085f, 0.18f, 0.10f), matGrip);
                     Part(PrimitiveType.Cube, "Slide", root.transform, new Vector3(0f, 0.03f, 0.14f), Vector3.zero, new Vector3(0.12f, 0.13f, 0.36f), matMetal);

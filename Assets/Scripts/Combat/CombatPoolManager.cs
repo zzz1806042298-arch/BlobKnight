@@ -76,13 +76,42 @@ namespace BlobKnight
         public Projectile SpawnProjectile(
             Vector3 startPos, Vector3 dir, float speed, int damage, bool isCrit,
             float knockback, bool fromPlayer, float scale, Color color, float maxLife = 2.6f,
-            int bounces = 0, int pierce = 0, float splashRadius = 0f)
+            int bounces = 0, int pierce = 0, float splashRadius = 0f,
+            bool applyFreeze = false, bool applyChainLightning = false)
         {
             Projectile p = _projectilePool.Get();
             _activeProjectiles.Add(p);
             p.Launch(startPos, dir, speed, damage, isCrit, knockback, fromPlayer, scale, color, maxLife,
-                item => _projectilePool.Release(item), bounces, pierce, splashRadius);
+                item => _projectilePool.Release(item), bounces, pierce, splashRadius, applyFreeze, applyChainLightning);
             return p;
+        }
+
+        public void SpawnLightningBeam(Vector3 from, Vector3 to)
+        {
+            Vector3 delta = to - from;
+            float dist = delta.magnitude;
+            if (dist < 0.08f) return;
+
+            var beam = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            beam.name = "ChainLightningBeam";
+            beam.transform.position = (from + to) * 0.5f;
+            beam.transform.rotation = Quaternion.LookRotation(delta.normalized, Vector3.up);
+            beam.transform.localScale = new Vector3(0.11f, 0.11f, dist);
+            var col = beam.GetComponent<Collider>();
+            if (col != null) Destroy(col);
+            var mr = beam.GetComponent<MeshRenderer>();
+            if (projectileMaterial != null) mr.sharedMaterial = projectileMaterial;
+            var mpb = new MaterialPropertyBlock();
+            mpb.SetColor(Shader.PropertyToID("_BaseColor"), Palette.LightningCyan);
+            mpb.SetColor(Shader.PropertyToID("_EmissionColor"), Palette.LightningCyan * 2.8f);
+            mr.SetPropertyBlock(mpb);
+            StartCoroutine(DestroyBeamSoon(beam, 0.15f));
+        }
+
+        private IEnumerator DestroyBeamSoon(GameObject beam, float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            if (beam != null) Destroy(beam);
         }
 
         public int ClearEnemyProjectilesInRadius(Vector3 center, float radius)

@@ -33,6 +33,7 @@ namespace BlobKnight
         private float _postHitInvulnTimer;
         private float _flashTimer;
         private float _passiveEnergyAcc;
+        private int _vampireKillAcc;
 
         public int MaxHp => maxHp;
         public int CurrentHp => _currentHp;
@@ -53,8 +54,14 @@ namespace BlobKnight
         public bool ExplosiveCrits { get; set; } = false;
         public bool DashShootsNova { get; set; } = false;
         public bool DoubleCoins { get; set; } = false;
+        public int CoinMultiplier { get; set; } = 1;
         public int KillEnergyBonus { get; set; } = 0;
         public float ShieldRegenSpeedMult { get; set; } = 1f;
+        public bool FrostbiteEnabled { get; set; } = false;
+        public bool ChainLightningEnabled { get; set; } = false;
+        public int VampireKillsPerHeal { get; set; } = 0;
+        public bool BulletTimeDashEnabled { get; set; } = false;
+        public int OrbitalBladeStacks { get; set; } = 0;
         public List<string> ActiveBuffNames { get; } = new List<string>();
 
         public event Action StatsChanged;
@@ -202,6 +209,42 @@ namespace BlobKnight
             maxShield += bonus;
             _currentShield = maxShield;
             StatsChanged?.Invoke();
+        }
+
+        public bool TrySacrificeHp(int cost)
+        {
+            if (IsDead || cost <= 0 || _currentHp <= cost) return false;
+            _currentHp -= cost;
+            FlashHero(Palette.AltarGlow * 1.1f, 0.22f);
+            StatsChanged?.Invoke();
+            return true;
+        }
+
+        public void ModifyMaxHp(int delta)
+        {
+            maxHp = Mathf.Max(2, maxHp + delta);
+            _currentHp = Mathf.Clamp(_currentHp, 1, maxHp);
+            StatsChanged?.Invoke();
+        }
+
+        public void ModifyMaxShield(int delta)
+        {
+            maxShield = Mathf.Max(1, maxShield + delta);
+            _currentShield = Mathf.Clamp(_currentShield, 0, maxShield);
+            StatsChanged?.Invoke();
+        }
+
+        public void RecordKillForVampire()
+        {
+            if (VampireKillsPerHeal <= 0 || IsDead) return;
+            _vampireKillAcc++;
+            if (_vampireKillAcc >= VampireKillsPerHeal)
+            {
+                _vampireKillAcc = 0;
+                Heal(1);
+                CombatPoolManager.Instance?.ShowFloatingText(
+                    transform.position + new Vector3(0f, 1.95f, 0f), "吸血 +1 HP!", Palette.AltarGlow, 5.2f, 0.85f);
+            }
         }
 
         public void NotifyBuffAdded(string buffTitle)

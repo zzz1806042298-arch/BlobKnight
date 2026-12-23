@@ -89,7 +89,17 @@ namespace BlobKnight
 
             if (_controller != null)
             {
-                _controller.OnDashStarted += _ => CombatAudio.Instance?.PlayDash();
+                _controller.OnDashStarted += _ =>
+                {
+                    CombatAudio.Instance?.PlayDash();
+                    if (_stats != null && _stats.BulletTimeDashEnabled)
+                    {
+                        _stats.RestoreEnergy(22);
+                        CombatFeedback.Instance?.TriggerBulletTime(0.45f, 0.55f);
+                        CombatPoolManager.Instance?.ShowFloatingText(
+                            transform.position + new Vector3(0f, 1.9f, 0f), "子弹时间!", Palette.FrostGlow, 5.2f, 0.75f);
+                    }
+                };
                 _controller.OnDashEnded += HandleDashEndedNova;
             }
         }
@@ -303,7 +313,9 @@ namespace BlobKnight
                 CombatPoolManager.Instance?.SpawnProjectile(
                     spawnPos, shotDir, w.projectileSpeed, dmg, isCrit, w.knockback,
                     fromPlayer: true, w.projectileScale * (isCrit ? 1.18f : 1f), boltCol, 2.6f,
-                    bounces: totalBounces, pierce: totalPierce, splashRadius: splash);
+                    bounces: totalBounces, pierce: totalPierce, splashRadius: splash,
+                    applyFreeze: w.grantsFreeze || (isCrit && _stats.FrostbiteEnabled),
+                    applyChainLightning: w.grantsChainLightning || _stats.ChainLightningEnabled);
             }
 
             _recoilOffset = w.recoilKick;
@@ -325,9 +337,13 @@ namespace BlobKnight
                 case WeaponKind.StarburstShotgun: return matFireGlow;
                 case WeaponKind.JadeStaff:        return matHealGlow;
                 case WeaponKind.SaltedFishCannon: return matFishBlue != null ? matFishBlue : matEnergyGlow;
-                case WeaponKind.BounceBubbleGun:  return matPortalViolet != null ? matPortalViolet : matEnergyGlow;
-                case WeaponKind.LaserBanana:      return matGold;
-                default:                          return matEnergyGlow;
+                case WeaponKind.BounceBubbleGun:   return matPortalViolet != null ? matPortalViolet : matEnergyGlow;
+                case WeaponKind.LaserBanana:       return matGold;
+                case WeaponKind.ThunderFishKing:   return matEnergyGlow;
+                case WeaponKind.GatlingBubble:     return matPortalViolet != null ? matPortalViolet : matEnergyGlow;
+                case WeaponKind.FrostBoomerang:    return matEnergyGlow;
+                case WeaponKind.OrbitalStarCannon: return matGold;
+                default:                           return matEnergyGlow;
             }
         }
 
@@ -396,7 +412,7 @@ namespace BlobKnight
                     _reticleRing.transform.position = new Vector3(_lockedEnemy.transform.position.x, 0.06f, _lockedEnemy.transform.position.z);
                     _reticleRing.transform.Rotate(0f, 110f * Time.deltaTime, 0f, Space.World);
                     float pulse = 1f + 0.08f * Mathf.Sin(Time.time * 7f);
-                    float size = _lockedEnemy.Archetype == EnemyArchetype.KingSlime ? 1.85f : 1.05f;
+                    float size = _lockedEnemy.IsBoss ? 1.95f : 1.05f;
                     _reticleRing.transform.localScale = new Vector3(size * pulse, 0.05f, size * pulse);
                 }
                 else
