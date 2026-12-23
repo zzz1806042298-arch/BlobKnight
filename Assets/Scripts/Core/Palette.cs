@@ -128,6 +128,23 @@ namespace BlobKnight
         public static readonly Color BossBarEnrage = Hex("#FF7A1A");
         public static readonly Color UiGoldTrim = Hex("#E8B954");
 
+        // v2.0 Step 2: Special Enemies, Elite Affix Auras & Difficulty Tiers
+        public static readonly Color BombSlimeBody = Hex("#302638");
+        public static readonly Color BombSlimeStripe = Hex("#FF3E4D");
+        public static readonly Color LaserEyeBody = Hex("#382C54");
+        public static readonly Color LaserBeamHot = Hex("#FF2E5B");
+        public static readonly Color HealerRobe = Hex("#2F9E66");
+        public static readonly Color HealerGlow = Hex("#5BFF9E");
+
+        public static readonly Color EliteSwift = Hex("#3CE6FF");
+        public static readonly Color EliteArmored = Hex("#FFD15C");
+        public static readonly Color EliteSplitter = Hex("#70F26B");
+        public static readonly Color EliteNova = Hex("#FF4D6D");
+
+        public static readonly Color DiffNormal = Hex("#4E8B6E");
+        public static readonly Color DiffHard = Hex("#FF9B3D");
+        public static readonly Color DiffInferno = Hex("#E63956");
+
         // UI Theme
         public static readonly Color UiPanelBg = Hex("#1C2030");
         public static readonly Color UiPanelBorder = Hex("#475370");

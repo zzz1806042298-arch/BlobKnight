@@ -28,6 +28,9 @@ namespace BlobKnight
         [SerializeField] private Button[] stageSelectButtons;
         [SerializeField] private Image[] stageSelectBgs;
         [SerializeField] private TextMeshProUGUI[] stageSelectLabels;
+        [SerializeField] private Button[] diffSelectButtons;
+        [SerializeField] private Image[] diffSelectBgs;
+        [SerializeField] private TextMeshProUGUI[] diffSelectLabels;
         [SerializeField] private TextMeshProUGUI titleRecordText;
         [SerializeField] private Button titleSettingsButton;
         [SerializeField] private Button titleQuitButton;
@@ -150,6 +153,13 @@ namespace BlobKnight
             bossHpNumbersText = numTxt;
         }
 
+        public void BindDifficultySelector(Button[] btns, Image[] bgs, TextMeshProUGUI[] labels)
+        {
+            diffSelectButtons = btns;
+            diffSelectBgs = bgs;
+            diffSelectLabels = labels;
+        }
+
         public void BindShellOverlays(
             GameObject titleObj, Button startBtn, TextMeshProUGUI promptTxt,
             Button[] stageBtns, Image[] stageBgs, TextMeshProUGUI[] stageLabels,
@@ -213,6 +223,7 @@ namespace BlobKnight
                 GameLoop.Instance.GoalTextChanged += HandleGoalChanged;
                 GameLoop.Instance.StatsChanged += RefreshCounters;
                 GameLoop.Instance.SelectedStageChanged += _ => RefreshStageSelectorVisuals();
+                GameLoop.Instance.DifficultyChanged += _ => RefreshDifficultyVisuals();
                 GameLoop.Instance.BuffChoiceOpened += ShowBuffChoices;
                 GameLoop.Instance.BuffChosen += _ => RefreshActiveBuffStrip();
             }
@@ -236,6 +247,7 @@ namespace BlobKnight
             RefreshWeaponDock();
             RefreshActiveBuffStrip();
             RefreshStageSelectorVisuals();
+            RefreshDifficultyVisuals();
             RefreshRecordTexts();
             RebuildMinimap();
 
@@ -288,6 +300,22 @@ namespace BlobKnight
                         {
                             CombatAudio.Instance?.PlayUiClick();
                             GameLoop.Instance?.SelectStartFloor(stageNum);
+                        });
+                    }
+                }
+            }
+
+            if (diffSelectButtons != null)
+            {
+                for (int i = 0; i < diffSelectButtons.Length; i++)
+                {
+                    DifficultyMode mode = (DifficultyMode)i;
+                    if (diffSelectButtons[i] != null)
+                    {
+                        diffSelectButtons[i].onClick.AddListener(() =>
+                        {
+                            CombatAudio.Instance?.PlayUiClick();
+                            GameLoop.Instance?.SelectDifficulty(mode);
                         });
                     }
                 }
@@ -432,7 +460,15 @@ namespace BlobKnight
             if (bossHpFill != null)
             {
                 bossHpFill.fillAmount = Mathf.Lerp(bossHpFill.fillAmount, _targetBossFill, lerpK);
-                bossHpFill.color = _targetBossFill <= 0.5f ? Palette.BossBarEnrage : Palette.BossBarFill;
+                if (boss.IsEnraged)
+                {
+                    float pulse = 0.78f + 0.22f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 8f));
+                    bossHpFill.color = Color.Lerp(Palette.BossBarFill, Palette.BossBarEnrage, pulse);
+                }
+                else
+                {
+                    bossHpFill.color = _targetBossFill <= 0.5f ? Palette.BossBarEnrage : Palette.BossBarFill;
+                }
             }
             if (bossNameText != null) bossNameText.text = boss.BossDisplayTitle;
             if (bossHpNumbersText != null) bossHpNumbersText.text = $"{boss.CurrentHp} / {boss.MaxHp}";
@@ -507,6 +543,21 @@ namespace BlobKnight
             }
         }
 
+        private void RefreshDifficultyVisuals()
+        {
+            if (diffSelectBgs == null || GameLoop.Instance == null) return;
+            int sel = (int)GameLoop.Instance.SelectedDifficulty;
+            Color[] activeCols = { Palette.DiffNormal, Palette.DiffHard, Palette.DiffInferno };
+            for (int i = 0; i < diffSelectBgs.Length; i++)
+            {
+                bool active = i == sel;
+                if (diffSelectBgs[i] != null)
+                    diffSelectBgs[i].color = active ? activeCols[Mathf.Clamp(i, 0, 2)] : Palette.WithAlpha(Palette.BuffCardBg, 0.90f);
+                if (diffSelectLabels != null && i < diffSelectLabels.Length && diffSelectLabels[i] != null)
+                    diffSelectLabels[i].color = active ? Palette.ShadowTint : Palette.UiTextLight;
+            }
+        }
+
         private void RefreshRecordTexts()
         {
             string badge = LiveProfileService.Instance != null
@@ -548,7 +599,9 @@ namespace BlobKnight
         {
             if (statsCounterText == null || GameLoop.Instance == null) return;
             StageInfo st = DungeonRunManager.GetStageInfo(GameLoop.Instance.CurrentFloor);
-            statsCounterText.text = $"{st.Code} · 金币 {GameLoop.Instance.Coins} · 击杀 {GameLoop.Instance.Kills}";
+            string diff = GameLoop.Instance.ActiveDifficulty.DisplayName;
+            string diffShort = diff.Length >= 2 ? diff.Substring(0, 2) : diff;
+            statsCounterText.text = $"{diffShort} · {st.Code} · 币{GameLoop.Instance.Coins} · 杀{GameLoop.Instance.Kills}";
         }
 
         private void HandleGoalChanged(string text)
@@ -765,7 +818,8 @@ namespace BlobKnight
                 if (endSummaryText != null && GameLoop.Instance != null)
                 {
                     int buffCount = _heroStats != null ? _heroStats.ActiveBuffNames.Count : 0;
-                    endSummaryText.text = $"击杀怪物: {GameLoop.Instance.Kills}  ·  金币: {GameLoop.Instance.Coins}  ·  天赋: {buffCount}  ·  用时: {GameLoop.Instance.RunElapsedSeconds:F1}s";
+                    string diff = GameLoop.Instance.ActiveDifficulty.DisplayName;
+                    endSummaryText.text = $"难度: {diff}  ·  击杀: {GameLoop.Instance.Kills}  ·  金币: {GameLoop.Instance.Coins}  ·  天赋: {buffCount}  ·  用时: {GameLoop.Instance.RunElapsedSeconds:F1}s";
                 }
 
                 if (endNextFloorButton != null)

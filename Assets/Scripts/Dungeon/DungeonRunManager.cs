@@ -118,6 +118,14 @@ namespace BlobKnight
         [SerializeField] private Material matContactShadow;
         [SerializeField] private BiomeAtmosphereController atmosphereController;
 
+        [Header("v2.0 Step 2 Special Enemies & Elite Affixes")]
+        [SerializeField] private Material matBombBody;
+        [SerializeField] private Material matLaserBody;
+        [SerializeField] private Material matHealerRobe;
+        [SerializeField] private Material matHealerGlow;
+        [SerializeField] private Material matEliteRing;
+        [SerializeField] private TMPro.TMP_FontAsset labelFont;
+
         private readonly Dictionary<Vector2Int, DungeonRoomNode> _rooms = new Dictionary<Vector2Int, DungeonRoomNode>();
         private GameObject _floorContainer;
         private DungeonRoomNode _activeRoom;
@@ -263,6 +271,18 @@ namespace BlobKnight
             matMagicCircleAstral = circleAstral;
             matContactShadow = contactShadow;
             atmosphereController = atmosphere;
+        }
+
+        public void ConfigureV2Step2Enemies(
+            Material bombBody, Material laserBody, Material healerRobe, Material healerGlow,
+            Material eliteRing, TMPro.TMP_FontAsset font)
+        {
+            matBombBody = bombBody;
+            matLaserBody = laserBody;
+            matHealerRobe = healerRobe;
+            matHealerGlow = healerGlow;
+            matEliteRing = eliteRing;
+            labelFont = font;
         }
 
         private void Awake()
@@ -524,7 +544,11 @@ namespace BlobKnight
             _spawningWave = true;
             room.CurrentWave = waveNum;
 
-            EnemyArchetype[] roster = GetRosterForRoom(room, waveNum, _currentStage);
+            DifficultyConfig diff = GameLoop.Instance != null
+                ? GameLoop.Instance.ActiveDifficulty
+                : GameLoop.GetDifficultyConfig(DifficultyMode.Hard);
+
+            EnemyArchetype[] roster = GetRosterForRoom(room, waveNum, _currentStage, diff);
             Vector3[] spawnPoints = PickRoomSpawnPoints(room.WorldCenter, roster.Length, room.Type == DungeonRoomType.Boss);
 
             if (room.Type == DungeonRoomType.Boss)
@@ -583,16 +607,32 @@ namespace BlobKnight
                 yield break;
             }
 
+            bool guaranteedElite = room.Type == DungeonRoomType.Combat && waveNum >= 2 && diff.Mode != DifficultyMode.Normal;
+            int elitePlaced = 0;
             for (int i = 0; i < roster.Length; i++)
-                SpawnEnemyInRoom(room, roster[i], spawnPoints[i]);
+            {
+                bool isBossUnit = roster[i] == EnemyArchetype.KingSlime
+                    || roster[i] == EnemyArchetype.MagmaTitan
+                    || roster[i] == EnemyArchetype.AstralArchmage;
+                EliteAffix affix = EliteAffix.None;
+                if (!isBossUnit)
+                {
+                    if ((guaranteedElite && elitePlaced == 0 && i == roster.Length - 1) || UnityEngine.Random.value < diff.EliteChance)
+                    {
+                        affix = (EliteAffix)UnityEngine.Random.Range(1, 5);
+                        elitePlaced++;
+                    }
+                }
+                SpawnEnemyInRoom(room, roster[i], spawnPoints[i], affix, false);
+            }
 
             _spawningWave = false;
             UpdateCombatGoalText(room);
         }
 
-        private void SpawnEnemyInRoom(DungeonRoomNode room, EnemyArchetype type, Vector3 pos)
+        public EnemyBase SpawnEnemyInRoom(DungeonRoomNode room, EnemyArchetype type, Vector3 pos, EliteAffix affix = EliteAffix.None, bool isMini = false)
         {
-            var go = new GameObject($"Enemy_{type}");
+            var go = new GameObject($"Enemy_{type}" + (affix != EliteAffix.None ? $"_{affix}" : (isMini ? "_Mini" : "")));
             go.transform.SetParent(_floorContainer.transform, true);
             go.transform.position = pos;
             go.AddComponent<CharacterController>();
@@ -601,18 +641,35 @@ namespace BlobKnight
                 type, heroTransform, heroStats,
                 matSlime, matMage, matCharger, _curBossMat,
                 matEyeDark, matEyeGlow, matGold, matTelegraph,
-                matHpBg, matHpFill, _currentStage.EnemyHpMultiplier);
+                matHpBg, matHpFill, _currentStage.EnemyHpMultiplier,
+                affix, isMini, room.WorldCenter,
+                matBombBody, matLaserBody, matHealerRobe, matHealerGlow, matEliteRing, labelFont);
 
             if (matContactShadow != null)
             {
                 var shadow = go.AddComponent<GroundShadowDisc>();
-                float shadowR = enemy.IsBoss ? 1.18f : 0.62f;
+                float shadowR = enemy.IsBoss ? 1.18f : (enemy.IsElite ? 0.80f : (isMini ? 0.42f : 0.62f));
                 shadow.Initialize(matContactShadow, shadowR, go.transform.Find("Visual"));
             }
 
+            enemy.SummonRequested += (summonType, summonPos, summonMini) =>
+            {
+                Vector3 clamped = ClampToRoom(room.WorldCenter, summonPos);
+                SpawnEnemyInRoom(room, summonType, clamped, EliteAffix.None, summonMini);
+                UpdateCombatGoalText(room);
+            };
             enemy.Died += dead => HandleRoomEnemyDied(room, dead);
             WaveArenaManager.ActiveEnemies.Add(enemy);
             CombatPoolManager.Instance?.PlayHitSparks(pos + new Vector3(0f, 0.6f, 0f), Palette.TelegraphRed, 8);
+            return enemy;
+        }
+
+        private static Vector3 ClampToRoom(Vector3 center, Vector3 worldPos)
+        {
+            float pad = 1.6f;
+            float x = Mathf.Clamp(worldPos.x, center.x - RoomHalfW + pad, center.x + RoomHalfW - pad);
+            float z = Mathf.Clamp(worldPos.z, center.z - RoomHalfD + pad, center.z + RoomHalfD - pad);
+            return new Vector3(x, 0f, z);
         }
 
         private void HandleRoomEnemyDied(DungeonRoomNode room, EnemyBase enemy)
@@ -959,34 +1016,64 @@ namespace BlobKnight
                     room.DoorBarriers[i].SetActive(locked);
         }
 
-        private static EnemyArchetype[] GetRosterForRoom(DungeonRoomNode room, int wave, StageInfo stage)
+        private static EnemyArchetype[] GetRosterForRoom(DungeonRoomNode room, int wave, StageInfo stage, DifficultyConfig diff)
         {
+            var list = new List<EnemyArchetype>();
             if (room.Type == DungeonRoomType.Boss)
             {
                 if (stage.BiomeIndex == 1)
-                    return new[] { EnemyArchetype.MagmaTitan, EnemyArchetype.BeetleCharger, EnemyArchetype.ArcaneMage };
-                if (stage.BiomeIndex == 2)
-                    return new[] { EnemyArchetype.AstralArchmage, EnemyArchetype.ArcaneMage, EnemyArchetype.ArcaneMage, EnemyArchetype.BeetleCharger };
-                return new[] { EnemyArchetype.KingSlime, EnemyArchetype.SlimeHopper, EnemyArchetype.ArcaneMage };
+                {
+                    list.Add(EnemyArchetype.MagmaTitan);
+                    list.Add(EnemyArchetype.BombSlime);
+                    list.Add(EnemyArchetype.LaserEye);
+                    if (diff.ExtraEnemiesPerWave >= 1) list.Add(EnemyArchetype.HealerShaman);
+                }
+                else if (stage.BiomeIndex == 2)
+                {
+                    list.Add(EnemyArchetype.AstralArchmage);
+                    list.Add(EnemyArchetype.LaserEye);
+                    list.Add(EnemyArchetype.HealerShaman);
+                    list.Add(EnemyArchetype.BombSlime);
+                    if (diff.ExtraEnemiesPerWave >= 1) list.Add(EnemyArchetype.ArcaneMage);
+                }
+                else
+                {
+                    list.Add(EnemyArchetype.KingSlime);
+                    list.Add(EnemyArchetype.BombSlime);
+                    list.Add(EnemyArchetype.HealerShaman);
+                    if (diff.ExtraEnemiesPerWave >= 1) list.Add(EnemyArchetype.ArcaneMage);
+                }
+                return list.ToArray();
             }
 
-            if (stage.BiomeIndex == 1) // Magma Forge: fiery charger swarms + mages
+            if (stage.BiomeIndex == 1) // Magma Forge
             {
-                return wave == 1
-                    ? new[] { EnemyArchetype.BeetleCharger, EnemyArchetype.BeetleCharger, EnemyArchetype.SlimeHopper, EnemyArchetype.ArcaneMage }
-                    : new[] { EnemyArchetype.BeetleCharger, EnemyArchetype.BeetleCharger, EnemyArchetype.ArcaneMage, EnemyArchetype.ArcaneMage };
+                if (wave == 1)
+                    list.AddRange(new[] { EnemyArchetype.BeetleCharger, EnemyArchetype.BombSlime, EnemyArchetype.LaserEye, EnemyArchetype.ArcaneMage });
+                else
+                    list.AddRange(new[] { EnemyArchetype.BeetleCharger, EnemyArchetype.LaserEye, EnemyArchetype.HealerShaman, EnemyArchetype.BombSlime, EnemyArchetype.ArcaneMage });
             }
-
-            if (stage.BiomeIndex == 2) // Astral Sanctum: arcane bullet hell squads
+            else if (stage.BiomeIndex == 2) // Astral Sanctum
             {
-                return wave == 1
-                    ? new[] { EnemyArchetype.ArcaneMage, EnemyArchetype.ArcaneMage, EnemyArchetype.BeetleCharger, EnemyArchetype.SlimeHopper, EnemyArchetype.SlimeHopper }
-                    : new[] { EnemyArchetype.ArcaneMage, EnemyArchetype.ArcaneMage, EnemyArchetype.ArcaneMage, EnemyArchetype.BeetleCharger, EnemyArchetype.BeetleCharger };
+                if (wave == 1)
+                    list.AddRange(new[] { EnemyArchetype.ArcaneMage, EnemyArchetype.LaserEye, EnemyArchetype.HealerShaman, EnemyArchetype.BombSlime });
+                else
+                    list.AddRange(new[] { EnemyArchetype.LaserEye, EnemyArchetype.LaserEye, EnemyArchetype.HealerShaman, EnemyArchetype.BeetleCharger, EnemyArchetype.BombSlime });
+            }
+            else // Crypt of Slimes
+            {
+                if (wave == 1)
+                    list.AddRange(new[] { EnemyArchetype.SlimeHopper, EnemyArchetype.SlimeHopper, EnemyArchetype.BombSlime, EnemyArchetype.ArcaneMage });
+                else
+                    list.AddRange(new[] { EnemyArchetype.SlimeHopper, EnemyArchetype.BombSlime, EnemyArchetype.HealerShaman, EnemyArchetype.ArcaneMage, EnemyArchetype.BeetleCharger });
             }
 
-            return wave == 1
-                ? new[] { EnemyArchetype.SlimeHopper, EnemyArchetype.SlimeHopper, EnemyArchetype.SlimeHopper, EnemyArchetype.ArcaneMage }
-                : new[] { EnemyArchetype.SlimeHopper, EnemyArchetype.ArcaneMage, EnemyArchetype.ArcaneMage, EnemyArchetype.BeetleCharger };
+            // Difficulty scaling adds extra special enemies per wave!
+            EnemyArchetype[] extras = { EnemyArchetype.BombSlime, EnemyArchetype.LaserEye, EnemyArchetype.HealerShaman, EnemyArchetype.BeetleCharger };
+            for (int e = 0; e < diff.ExtraEnemiesPerWave; e++)
+                list.Add(extras[(e + stage.BiomeIndex + wave) % extras.Length]);
+
+            return list.ToArray();
         }
 
         private Vector3[] PickRoomSpawnPoints(Vector3 roomCenter, int count, bool isBossRoom = false)
@@ -999,7 +1086,10 @@ namespace BlobKnight
                 new Vector3(-7.4f, 0f,  0.0f),
                 new Vector3( 7.4f, 0f,  0.0f),
                 new Vector3(-6.8f, 0f, -4.0f),
-                new Vector3( 6.8f, 0f, -4.0f)
+                new Vector3( 6.8f, 0f, -4.0f),
+                new Vector3(-3.6f, 0f,  4.6f),
+                new Vector3( 3.6f, 0f,  4.6f),
+                new Vector3( 0.0f, 0f, -4.8f)
             };
 
             var pool = new List<Vector3>(offsets);

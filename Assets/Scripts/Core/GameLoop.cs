@@ -6,6 +6,26 @@ using UnityEngine.SceneManagement;
 
 namespace BlobKnight
 {
+    public enum DifficultyMode
+    {
+        Normal = 0,
+        Hard = 1,
+        Inferno = 2
+    }
+
+    public struct DifficultyConfig
+    {
+        public DifficultyMode Mode;
+        public string DisplayName;
+        public float EnemyHpMult;
+        public float BulletSpeedMult;
+        public float AttackCooldownMult;
+        public int ExtraEnemiesPerWave;
+        public float EliteChance;
+        public float CoinRewardMult;
+        public int BonusBossBulletDamage;
+    }
+
     public enum RunState
     {
         Ready,
@@ -24,10 +44,14 @@ namespace BlobKnight
     {
         public static GameLoop Instance { get; private set; }
 
+        private const string PrefDifficultyKey = "BlobKnight_Difficulty";
+
         [Header("Run Configuration")]
         [SerializeField] private bool autoStartOnPlay = false;
 
         public RunState State { get; private set; } = RunState.Ready;
+        public DifficultyMode SelectedDifficulty { get; private set; } = DifficultyMode.Hard;
+        public DifficultyConfig ActiveDifficulty => GetDifficultyConfig(SelectedDifficulty);
         public int SelectedStartFloor { get; private set; } = 1;
         public int CurrentFloor { get; private set; } = 1;
         public string CurrentGoalText { get; private set; } = "第 1 关 · 幽蓝古堡";
@@ -37,6 +61,7 @@ namespace BlobKnight
         public List<RoguelikeBuffData> PendingBuffChoices { get; private set; }
 
         public event Action<RunState> StateChanged;
+        public event Action<DifficultyMode> DifficultyChanged;
         public event Action<string> GoalTextChanged;
         public event Action StatsChanged;
         public event Action<int> SelectedStageChanged;
@@ -45,10 +70,58 @@ namespace BlobKnight
 
         private bool _runCounted;
 
+        public static DifficultyConfig GetDifficultyConfig(DifficultyMode mode)
+        {
+            switch (mode)
+            {
+                case DifficultyMode.Normal:
+                    return new DifficultyConfig
+                    {
+                        Mode = DifficultyMode.Normal,
+                        DisplayName = "普通冒险",
+                        EnemyHpMult = 1.0f,
+                        BulletSpeedMult = 1.0f,
+                        AttackCooldownMult = 1.0f,
+                        ExtraEnemiesPerWave = 0,
+                        EliteChance = 0.15f,
+                        CoinRewardMult = 1.0f,
+                        BonusBossBulletDamage = 0
+                    };
+                case DifficultyMode.Inferno:
+                    return new DifficultyConfig
+                    {
+                        Mode = DifficultyMode.Inferno,
+                        DisplayName = "炼狱弹幕",
+                        EnemyHpMult = 1.70f,
+                        BulletSpeedMult = 1.40f,
+                        AttackCooldownMult = 0.66f,
+                        ExtraEnemiesPerWave = 2,
+                        EliteChance = 0.58f,
+                        CoinRewardMult = 1.60f,
+                        BonusBossBulletDamage = 1
+                    };
+                default:
+                    return new DifficultyConfig
+                    {
+                        Mode = DifficultyMode.Hard,
+                        DisplayName = "困难挑战",
+                        EnemyHpMult = 1.35f,
+                        BulletSpeedMult = 1.22f,
+                        AttackCooldownMult = 0.80f,
+                        ExtraEnemiesPerWave = 1,
+                        EliteChance = 0.38f,
+                        CoinRewardMult = 1.25f,
+                        BonusBossBulletDamage = 0
+                    };
+            }
+        }
+
         private void Awake()
         {
             Instance = this;
             Time.timeScale = 1f;
+            int savedDiff = PlayerPrefs.GetInt(PrefDifficultyKey, (int)DifficultyMode.Hard);
+            SelectedDifficulty = (DifficultyMode)Mathf.Clamp(savedDiff, 0, 2);
         }
 
         private void Start()
@@ -83,6 +156,16 @@ namespace BlobKnight
 
             if (kb.rKey.wasPressedThisFrame && (State == RunState.Won || State == RunState.Lost))
                 RestartRun();
+        }
+
+        public void SelectDifficulty(DifficultyMode mode)
+        {
+            if (SelectedDifficulty == mode) return;
+            SelectedDifficulty = mode;
+            PlayerPrefs.SetInt(PrefDifficultyKey, (int)mode);
+            PlayerPrefs.Save();
+            DifficultyChanged?.Invoke(SelectedDifficulty);
+            StatsChanged?.Invoke();
         }
 
         public void SelectStartFloor(int floor)
@@ -159,8 +242,9 @@ namespace BlobKnight
         public void AddCoins(int amount)
         {
             if (amount <= 0) return;
+            int scaled = Mathf.Max(1, Mathf.RoundToInt(amount * ActiveDifficulty.CoinRewardMult));
             var stats = FindAnyObjectByType<HeroStats>();
-            int finalAmt = (stats != null && stats.DoubleCoins) ? amount * 2 : amount;
+            int finalAmt = (stats != null && stats.DoubleCoins) ? scaled * 2 : scaled;
             Coins += finalAmt;
             StatsChanged?.Invoke();
         }
