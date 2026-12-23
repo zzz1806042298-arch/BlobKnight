@@ -13,7 +13,15 @@ Shader "BlobKnight/Toon"
         _RimColor ("Rim Color", Color) = (1, 0.95, 0.83, 1)
         _RimPower ("Rim Power", Range(1, 8)) = 3.8
         _RimStrength ("Rim Strength", Range(0, 1)) = 0.22
+        _SpecColor ("Specular Color", Color) = (1, 0.97, 0.89, 1)
+        _SpecSize ("Specular Size", Range(0.01, 0.45)) = 0.12
+        _SpecStrength ("Specular Strength", Range(0, 1)) = 0.22
+        _GroundAOStrength ("Ground AO Strength", Range(0, 0.75)) = 0.0
+        _GroundAOHeight ("Ground AO Height", Range(0.1, 2.5)) = 0.65
+        _GrainStrength ("Painterly Grain", Range(0, 0.2)) = 0.035
         [HDR] _EmissionColor ("Emission Color", Color) = (0, 0, 0, 1)
+        _PulseSpeed ("Emission Pulse Speed", Range(0, 10)) = 0.0
+        _PulseAmp ("Emission Pulse Amp", Range(0, 0.8)) = 0.0
         _OutlineColor ("Outline Color", Color) = (0.106, 0.122, 0.18, 1)
         _OutlineWidth ("Outline Width", Range(0, 0.06)) = 0.014
     }
@@ -42,7 +50,15 @@ Shader "BlobKnight/Toon"
             float4 _RimColor;
             float _RimPower;
             float _RimStrength;
+            float4 _SpecColor;
+            float _SpecSize;
+            float _SpecStrength;
+            float _GroundAOStrength;
+            float _GroundAOHeight;
+            float _GrainStrength;
             float4 _EmissionColor;
+            float _PulseSpeed;
+            float _PulseAmp;
             float4 _OutlineColor;
             float _OutlineWidth;
         CBUFFER_END
@@ -107,10 +123,16 @@ Shader "BlobKnight/Toon"
                 half4 texCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 half3 albedo = texCol.rgb * _BaseColor.rgb;
 
+                // Subtle world-space painterly grain (locked in world space -> zero shimmer)
+                float2 grainCell = floor(input.positionWS.xz * 14.0 + input.positionWS.y * 10.0);
+                float grain = frac(sin(dot(grainCell, float2(12.9898, 78.233))) * 43758.5453);
+                albedo *= (1.0h + (half)((grain - 0.5) * _GrainStrength));
+
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
 
-                float ndotl = dot(normalWS, normalize(mainLight.direction));
+                float3 lightDirWS = normalize(mainLight.direction);
+                float ndotl = dot(normalWS, lightDirWS);
                 float litInput = ndotl * mainLight.shadowAttenuation;
 
                 float primaryBand = smoothstep(_BandThreshold - _BandSmoothness, _BandThreshold + _BandSmoothness, litInput);
@@ -120,19 +142,27 @@ Shader "BlobKnight/Toon"
                 half3 litCol = albedo * (mainLight.color * 0.85h + 0.25h) * (1.0h + highlightBand * _HighlightBoost);
                 half3 color = lerp(shadowCol, litCol, primaryBand);
 
+                // Crisp Blinn-Phong cel specular gloss dot
+                float3 halfDir = normalize(lightDirWS + viewDirWS);
+                float ndoth = saturate(dot(normalWS, halfDir));
+                float specBand = smoothstep(1.0 - _SpecSize, 1.0 - _SpecSize + 0.025, ndoth) * primaryBand;
+                color += _SpecColor.rgb * (half)(specBand * _SpecStrength);
+
                 // Ambient gradient bounce keeps shaded sides vibrant
                 half3 ambient = SampleSH(normalWS) * albedo * 0.30h;
                 color += ambient;
 
-                // Additional point lights (torches, muzzle flashes, portals) in banded style
+                // Additional point lights (torches, braziers, muzzle flashes, portals) with soft bounce pools
                 #if defined(_ADDITIONAL_LIGHTS)
                 uint lightCount = GetAdditionalLightsCount();
                 for (uint i = 0u; i < lightCount; ++i)
                 {
                     Light addLight = GetAdditionalLight(i, input.positionWS);
                     float addNdotL = saturate(dot(normalWS, addLight.direction));
-                    float addBand = smoothstep(0.15, 0.35, addNdotL * addLight.distanceAttenuation * addLight.shadowAttenuation);
-                    color += albedo * addLight.color * addBand * 0.45h;
+                    float atten = addLight.distanceAttenuation * addLight.shadowAttenuation;
+                    float addBand = smoothstep(0.12, 0.34, addNdotL * atten);
+                    half bounce = (half)(saturate(atten) * 0.26);
+                    color += albedo * addLight.color * ((half)addBand * 0.45h + bounce);
                 }
                 #endif
 
@@ -141,8 +171,17 @@ Shader "BlobKnight/Toon"
                 float rimMask = smoothstep(0.35, 0.55, fresnel) * primaryBand;
                 color += _RimColor.rgb * rimMask * _RimStrength;
 
-                // HDR emission for energy accents and bullets
-                color += _EmissionColor.rgb;
+                // Ground contact AO near floor plane (walls, pillars, props)
+                if (_GroundAOStrength > 0.001)
+                {
+                    float aoT = saturate(input.positionWS.y / max(0.08, _GroundAOHeight));
+                    float ao = lerp(1.0 - _GroundAOStrength, 1.0, aoT * aoT);
+                    color = lerp(_ShadowTint.rgb * 0.65h, color, (half)ao);
+                }
+
+                // Animated HDR emission for energy accents, runes, braziers, and bullets
+                float pulse = 1.0 + sin(_Time.y * _PulseSpeed) * _PulseAmp;
+                color += _EmissionColor.rgb * (half)pulse;
 
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1.0h);

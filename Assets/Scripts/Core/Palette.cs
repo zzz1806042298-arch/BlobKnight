@@ -84,18 +84,49 @@ namespace BlobKnight
         public static readonly Color EnemyBullet = Hex("#FF4D6D");
         public static readonly Color EnemyBoss = Hex("#C93B5B");
 
-        // Multi-Stage Biomes (Stage 2 Magma Forge & Stage 3 Astral Sanctum; bright tints multiply over tiled stone textures)
-        public static readonly Color MagmaFloor = Hex("#D18E82");
-        public static readonly Color MagmaWall = Hex("#B87B72");
+        // Multi-Stage Biomes (Stage 2 Magma Forge & Stage 3 Astral Sanctum; base stone hues baked into 512px textures)
+        public static readonly Color CryptFloorBase = Hex("#384259");
+        public static readonly Color CryptFloorAlt = Hex("#434F6B");
+        public static readonly Color CryptFloorMortar = Hex("#212636");
+        public static readonly Color CryptWallBase = Hex("#2A3142");
+        public static readonly Color CryptWallMortar = Hex("#191D29");
+        public static readonly Color CryptBanner = Hex("#3A6E8C");
+        public static readonly Color CryptCarpet = Hex("#4B344D");
+        public static readonly Color CryptFog = Hex("#1A2033");
+
+        public static readonly Color MagmaFloor = Hex("#4A2E33");
+        public static readonly Color MagmaFloorAlt = Hex("#57353B");
+        public static readonly Color MagmaWall = Hex("#332026");
+        public static readonly Color MagmaWallMortar = Hex("#1F1317");
         public static readonly Color MagmaTrim = Hex("#A66048");
         public static readonly Color MagmaGlow = Hex("#FF6A2B");
+        public static readonly Color MagmaLavaHot = Hex("#FFC14D");
         public static readonly Color MagmaBoss = Hex("#D94B2B");
+        public static readonly Color MagmaBanner = Hex("#B83B2A");
+        public static readonly Color MagmaCarpet = Hex("#5C2527");
+        public static readonly Color MagmaFog = Hex("#26151C");
 
-        public static readonly Color AstralFloor = Hex("#A69EE0");
-        public static readonly Color AstralWall = Hex("#8E84CC");
+        public static readonly Color AstralFloor = Hex("#2F2A52");
+        public static readonly Color AstralFloorAlt = Hex("#3B3466");
+        public static readonly Color AstralWall = Hex("#221E3D");
+        public static readonly Color AstralWallMortar = Hex("#151226");
         public static readonly Color AstralTrim = Hex("#8276BA");
         public static readonly Color AstralGlow = Hex("#A87BFF");
+        public static readonly Color AstralStarGold = Hex("#EBD286");
         public static readonly Color AstralBoss = Hex("#6D4CFF");
+        public static readonly Color AstralBanner = Hex("#5A3E99");
+        public static readonly Color AstralCarpet = Hex("#382866");
+        public static readonly Color AstralFog = Hex("#1B1733");
+
+        // v2.0 Contact Shadow, Specular, Magic Circles & Boss Bar
+        public static readonly Color ContactShadow = Hex("#121524");
+        public static readonly Color SpecWarm = Hex("#FFF8E3");
+        public static readonly Color CryptRuneDecal = Hex("#4CE8FF");
+        public static readonly Color MagmaRuneDecal = Hex("#FF7B33");
+        public static readonly Color AstralRuneDecal = Hex("#C28CFF");
+        public static readonly Color BossBarFill = Hex("#E63956");
+        public static readonly Color BossBarEnrage = Hex("#FF7A1A");
+        public static readonly Color UiGoldTrim = Hex("#E8B954");
 
         // UI Theme
         public static readonly Color UiPanelBg = Hex("#1C2030");

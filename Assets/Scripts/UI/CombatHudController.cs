@@ -55,6 +55,12 @@ namespace BlobKnight
         [SerializeField] private TextMeshProUGUI skillStatusText;
         [SerializeField] private TextMeshProUGUI activeBuffsText;
 
+        [Header("Top Boss Health Bar")]
+        [SerializeField] private GameObject bossHpRoot;
+        [SerializeField] private Image bossHpFill;
+        [SerializeField] private TextMeshProUGUI bossNameText;
+        [SerializeField] private TextMeshProUGUI bossHpNumbersText;
+
         [Header("Minimap & Interact Prompt")]
         [SerializeField] private TextMeshProUGUI minimapTitleText;
         [SerializeField] private RectTransform minimapContainer;
@@ -104,6 +110,7 @@ namespace BlobKnight
         private float _targetHpFill = 1f;
         private float _targetShieldFill = 1f;
         private float _targetEnergyFill = 1f;
+        private float _targetBossFill = 1f;
         private bool _settingsOpen;
         private bool _transitioning;
         private Coroutine _bannerRoutine;
@@ -133,6 +140,14 @@ namespace BlobKnight
             interactPromptRoot = promptObj; interactPromptText = promptTxt;
             slot0Bg = s0Bg; slot1Bg = s1Bg; slot0Text = s0Txt; slot1Text = s1Txt;
             waveBannerRoot = bannerObj; waveBannerText = bannerTxt;
+        }
+
+        public void BindBossBar(GameObject root, Image fill, TextMeshProUGUI nameTxt, TextMeshProUGUI numTxt)
+        {
+            bossHpRoot = root;
+            bossHpFill = fill;
+            bossNameText = nameTxt;
+            bossHpNumbersText = numTxt;
         }
 
         public void BindShellOverlays(
@@ -384,6 +399,43 @@ namespace BlobKnight
                 skillStatusText.text = ready ? "大招 [F] 震荡波就绪!" : $"震荡波 {_heroCombat.SkillCooldownRemaining:F1}s";
                 skillStatusText.color = ready ? Palette.HeroBody : Palette.UiTextMuted;
             }
+
+            UpdateBossHealthBar(k);
+        }
+
+        private void UpdateBossHealthBar(float lerpK)
+        {
+            if (bossHpRoot == null) return;
+
+            EnemyBase boss = null;
+            bool playing = GameLoop.Instance != null && (GameLoop.Instance.State == RunState.Running || GameLoop.Instance.State == RunState.Paused);
+            if (playing)
+            {
+                var list = WaveArenaManager.ActiveEnemies;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list[i] != null && !list[i].IsDead && list[i].IsBoss)
+                    {
+                        boss = list[i];
+                        break;
+                    }
+                }
+            }
+
+            bool show = boss != null;
+            if (bossHpRoot.activeSelf != show)
+                bossHpRoot.SetActive(show);
+
+            if (!show) return;
+
+            _targetBossFill = Mathf.Clamp01((float)boss.CurrentHp / Mathf.Max(1, boss.MaxHp));
+            if (bossHpFill != null)
+            {
+                bossHpFill.fillAmount = Mathf.Lerp(bossHpFill.fillAmount, _targetBossFill, lerpK);
+                bossHpFill.color = _targetBossFill <= 0.5f ? Palette.BossBarEnrage : Palette.BossBarFill;
+            }
+            if (bossNameText != null) bossNameText.text = boss.BossDisplayTitle;
+            if (bossHpNumbersText != null) bossHpNumbersText.text = $"{boss.CurrentHp} / {boss.MaxHp}";
         }
 
         public void OpenSettings(bool open)

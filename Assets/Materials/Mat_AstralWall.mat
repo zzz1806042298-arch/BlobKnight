@@ -24,24 +24,32 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: f925de2bb8e4e0243915799b1f239bf2, type: 3}
-        m_Scale: {x: 2.5, y: 1}
+        m_Texture: {fileID: 2800000, guid: 7d9c6f59ed1b1ec4d9820e3ab85eda02, type: 3}
+        m_Scale: {x: 4, y: 1.5}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _BandSmoothness: 0.04
     - _BandThreshold: 0.08
+    - _GrainStrength: 0.03
+    - _GroundAOHeight: 0.72
+    - _GroundAOStrength: 0.36
     - _HighlightBoost: 0.12
     - _MidBandThreshold: 0.62
     - _OutlineWidth: 0.01
+    - _PulseAmp: 0
+    - _PulseSpeed: 0
     - _RimPower: 3.6
-    - _RimStrength: 0.14
-    - _ShadowStrength: 0.48
+    - _RimStrength: 0.18
+    - _ShadowStrength: 0.42
+    - _SpecSize: 0.09
+    - _SpecStrength: 0.16
     m_Colors:
-    - _BaseColor: {r: 0.5568628, g: 0.5176471, b: 0.8, a: 1}
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _OutlineColor: {r: 0.105882354, g: 0.12156863, b: 0.18039216, a: 1}
     - _RimColor: {r: 1, g: 0.95686275, b: 0.83137256, a: 1}
     - _ShadowTint: {r: 0.105882354, g: 0.12156863, b: 0.18039216, a: 1}
+    - _SpecColor: {r: 1, g: 0.972549, b: 0.8901961, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

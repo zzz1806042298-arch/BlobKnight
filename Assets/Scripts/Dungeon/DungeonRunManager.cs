@@ -105,6 +105,19 @@ namespace BlobKnight
         [SerializeField] private Material matHealGlow;
         [SerializeField] private Material matPortalViolet;
 
+        [Header("v2.0 Art Overhaul Decor & Atmosphere")]
+        [SerializeField] private Material matBannerCrypt;
+        [SerializeField] private Material matBannerMagma;
+        [SerializeField] private Material matBannerAstral;
+        [SerializeField] private Material matCarpetCrypt;
+        [SerializeField] private Material matCarpetMagma;
+        [SerializeField] private Material matCarpetAstral;
+        [SerializeField] private Material matMagicCircleCrypt;
+        [SerializeField] private Material matMagicCircleMagma;
+        [SerializeField] private Material matMagicCircleAstral;
+        [SerializeField] private Material matContactShadow;
+        [SerializeField] private BiomeAtmosphereController atmosphereController;
+
         private readonly Dictionary<Vector2Int, DungeonRoomNode> _rooms = new Dictionary<Vector2Int, DungeonRoomNode>();
         private GameObject _floorContainer;
         private DungeonRoomNode _activeRoom;
@@ -118,6 +131,9 @@ namespace BlobKnight
         private Material _curAccent;
         private Material _curFlame;
         private Material _curBossMat;
+        private Material _curBannerMat;
+        private Material _curCarpetMat;
+        private Material _curMagicCircleMat;
         private Color _curTorchLightCol;
 
         public IReadOnlyDictionary<Vector2Int, DungeonRoomNode> Rooms => _rooms;
@@ -230,6 +246,25 @@ namespace BlobKnight
             matAstralBoss = astralBoss;
         }
 
+        public void ConfigureV2Decor(
+            Material bannerCrypt, Material bannerMagma, Material bannerAstral,
+            Material carpetCrypt, Material carpetMagma, Material carpetAstral,
+            Material circleCrypt, Material circleMagma, Material circleAstral,
+            Material contactShadow, BiomeAtmosphereController atmosphere)
+        {
+            matBannerCrypt = bannerCrypt;
+            matBannerMagma = bannerMagma;
+            matBannerAstral = bannerAstral;
+            matCarpetCrypt = carpetCrypt;
+            matCarpetMagma = carpetMagma;
+            matCarpetAstral = carpetAstral;
+            matMagicCircleCrypt = circleCrypt;
+            matMagicCircleMagma = circleMagma;
+            matMagicCircleAstral = circleAstral;
+            matContactShadow = contactShadow;
+            atmosphereController = atmosphere;
+        }
+
         private void Awake()
         {
             Instance = this;
@@ -299,6 +334,7 @@ namespace BlobKnight
             _currentStage = GetStageInfo(floorNumber);
 
             SelectThemeMaterials(_currentStage.BiomeIndex);
+            atmosphereController?.ApplyBiome(_currentStage.BiomeIndex);
 
             _floorContainer = new GameObject($"DungeonFloor_{floorNumber}_{_currentStage.Name}");
 
@@ -389,6 +425,9 @@ namespace BlobKnight
                 _curAccent = matMagmaGlow != null ? matMagmaGlow : matFlameOuter;
                 _curFlame = matMagmaGlow != null ? matMagmaGlow : matFlameOuter;
                 _curBossMat = matMagmaBoss != null ? matMagmaBoss : matBoss;
+                _curBannerMat = matBannerMagma != null ? matBannerMagma : _curTrim;
+                _curCarpetMat = matCarpetMagma != null ? matCarpetMagma : _curTrim;
+                _curMagicCircleMat = matMagicCircleMagma;
                 _curTorchLightCol = Palette.MagmaGlow;
             }
             else if (biome == 2 && matAstralFloor != null)
@@ -399,6 +438,9 @@ namespace BlobKnight
                 _curAccent = matAstralGlow != null ? matAstralGlow : matPortalViolet;
                 _curFlame = matAstralGlow != null ? matAstralGlow : matPortalViolet;
                 _curBossMat = matAstralBoss != null ? matAstralBoss : matMage;
+                _curBannerMat = matBannerAstral != null ? matBannerAstral : _curTrim;
+                _curCarpetMat = matCarpetAstral != null ? matCarpetAstral : _curTrim;
+                _curMagicCircleMat = matMagicCircleAstral;
                 _curTorchLightCol = Palette.AstralGlow;
             }
             else
@@ -409,6 +451,9 @@ namespace BlobKnight
                 _curAccent = matRuneGlow;
                 _curFlame = matFlameOuter;
                 _curBossMat = matBoss;
+                _curBannerMat = matBannerCrypt != null ? matBannerCrypt : _curTrim;
+                _curCarpetMat = matCarpetCrypt != null ? matCarpetCrypt : _curTrim;
+                _curMagicCircleMat = matMagicCircleCrypt;
                 _curTorchLightCol = Palette.AccentFire;
             }
         }
@@ -558,6 +603,13 @@ namespace BlobKnight
                 matEyeDark, matEyeGlow, matGold, matTelegraph,
                 matHpBg, matHpFill, _currentStage.EnemyHpMultiplier);
 
+            if (matContactShadow != null)
+            {
+                var shadow = go.AddComponent<GroundShadowDisc>();
+                float shadowR = enemy.IsBoss ? 1.18f : 0.62f;
+                shadow.Initialize(matContactShadow, shadowR, go.transform.Find("Visual"));
+            }
+
             enemy.Died += dead => HandleRoomEnemyDied(room, dead);
             WaveArenaManager.ActiveEnemies.Add(enemy);
             CombatPoolManager.Instance?.PlayHitSparks(pos + new Vector3(0f, 0.6f, 0f), Palette.TelegraphRed, 8);
@@ -657,6 +709,7 @@ namespace BlobKnight
 
             BuildTorch(rGo.transform, new Vector3(-3.6f, 2.0f, RoomHalfD - 0.1f), new Vector3(0f, 0f, -0.32f));
             BuildTorch(rGo.transform, new Vector3( 3.6f, 2.0f, RoomHalfD - 0.1f), new Vector3(0f, 0f, -0.32f));
+            BuildWallBannersAndButtresses(rGo.transform);
 
             switch (room.Type)
             {
@@ -670,7 +723,6 @@ namespace BlobKnight
                 case DungeonRoomType.Combat:
                     if (_currentStage.BiomeIndex == 1 && room.GridPos.y >= 2)
                     {
-                        // Diamond cover layout in Magma Arena 2 for tactical variety!
                         BuildPillar(rGo.transform, new Vector3( 0.0f, 0f,  3.4f));
                         BuildPillar(rGo.transform, new Vector3( 0.0f, 0f, -3.4f));
                         BuildPillar(rGo.transform, new Vector3(-6.2f, 0f,  0.0f));
@@ -690,10 +742,14 @@ namespace BlobKnight
                 case DungeonRoomType.Treasure:
                     BuildPillar(rGo.transform, new Vector3(-6.2f, 0f,  4.0f));
                     BuildPillar(rGo.transform, new Vector3( 6.2f, 0f,  4.0f));
+                    BuildBrazier(rGo.transform, new Vector3(-8.4f, 0f, 5.4f));
+                    BuildBrazier(rGo.transform, new Vector3( 8.4f, 0f, 5.4f));
                     BuildTreasureChest(rGo.transform);
                     break;
 
                 case DungeonRoomType.Shop:
+                    BuildBrazier(rGo.transform, new Vector3(-8.4f, 0f, 5.4f));
+                    BuildBrazier(rGo.transform, new Vector3( 8.4f, 0f, 5.4f));
                     BuildShopPedestals(rGo.transform);
                     break;
 
@@ -702,6 +758,8 @@ namespace BlobKnight
                     BuildPillar(rGo.transform, new Vector3( 6.4f, 0f,  4.0f));
                     BuildPillar(rGo.transform, new Vector3(-6.4f, 0f, -4.0f));
                     BuildPillar(rGo.transform, new Vector3( 6.4f, 0f, -4.0f));
+                    BuildBrazier(rGo.transform, new Vector3(-8.6f, 0f, 5.5f));
+                    BuildBrazier(rGo.transform, new Vector3( 8.6f, 0f, 5.5f));
                     break;
             }
         }
@@ -772,6 +830,7 @@ namespace BlobKnight
             {
                 float span = SpacingX - RoomHalfW * 2f;
                 CreateBox("CorridorFloor", cor.transform, new Vector3(0f, -0.25f, 0f), new Vector3(span + 1.2f, 0.5f, DoorWidth + 1.2f), _curFloor, true);
+                CreateBox("CorridorCarpet", cor.transform, new Vector3(0f, 0.014f, 0f), new Vector3(span + 2.8f, 0.022f, DoorWidth * 0.56f), _curCarpetMat, false);
                 CreateBox("CorridorWallN", cor.transform, new Vector3(0f, 1.3f, DoorWidth * 0.5f + 0.55f), new Vector3(span, 2.6f, 0.9f), _curWall, true);
                 CreateBox("CorridorWallS", cor.transform, new Vector3(0f, 0.55f, -(DoorWidth * 0.5f + 0.55f)), new Vector3(span, 1.1f, 0.9f), _curWall, true);
             }
@@ -779,6 +838,7 @@ namespace BlobKnight
             {
                 float span = SpacingZ - RoomHalfD * 2f;
                 CreateBox("CorridorFloor", cor.transform, new Vector3(0f, -0.25f, 0f), new Vector3(DoorWidth + 1.2f, 0.5f, span + 1.2f), _curFloor, true);
+                CreateBox("CorridorCarpet", cor.transform, new Vector3(0f, 0.014f, 0f), new Vector3(DoorWidth * 0.56f, 0.022f, span + 2.8f), _curCarpetMat, false);
                 CreateBox("CorridorWallW", cor.transform, new Vector3(-(DoorWidth * 0.5f + 0.55f), 1.25f, 0f), new Vector3(0.9f, 2.5f, span), _curWall, true);
                 CreateBox("CorridorWallE", cor.transform, new Vector3(DoorWidth * 0.5f + 0.55f, 1.25f, 0f), new Vector3(0.9f, 2.5f, span), _curWall, true);
             }
@@ -976,13 +1036,78 @@ namespace BlobKnight
 
         private void BuildFloorInlay(Transform parent, Material cornerMat)
         {
-            CreateBox("InlayN", parent, new Vector3(0f, 0.012f, 2.25f), new Vector3(4.6f, 0.024f, 0.20f), _curTrim, false);
-            CreateBox("InlayS", parent, new Vector3(0f, 0.012f, -2.25f), new Vector3(4.6f, 0.024f, 0.20f), _curTrim, false);
-            CreateBox("InlayE", parent, new Vector3(2.25f, 0.012f, 0f), new Vector3(0.20f, 0.024f, 4.6f), _curTrim, false);
-            CreateBox("InlayW", parent, new Vector3(-2.25f, 0.012f, 0f), new Vector3(0.20f, 0.024f, 4.6f), _curTrim, false);
-            Vector3[] cs = { new Vector3(-2.25f, 0.02f, -2.25f), new Vector3(2.25f, 0.02f, -2.25f), new Vector3(-2.25f, 0.02f, 2.25f), new Vector3(2.25f, 0.02f, 2.25f) };
+            CreateBox("InlayN", parent, new Vector3(0f, 0.012f, 2.45f), new Vector3(5.1f, 0.024f, 0.16f), _curTrim, false);
+            CreateBox("InlayS", parent, new Vector3(0f, 0.012f, -2.45f), new Vector3(5.1f, 0.024f, 0.16f), _curTrim, false);
+            CreateBox("InlayE", parent, new Vector3(2.45f, 0.012f, 0f), new Vector3(0.16f, 0.024f, 5.1f), _curTrim, false);
+            CreateBox("InlayW", parent, new Vector3(-2.45f, 0.012f, 0f), new Vector3(0.16f, 0.024f, 5.1f), _curTrim, false);
+            Vector3[] cs = { new Vector3(-2.45f, 0.02f, -2.45f), new Vector3(2.45f, 0.02f, -2.45f), new Vector3(-2.45f, 0.02f, 2.45f), new Vector3(2.45f, 0.02f, 2.45f) };
             for (int i = 0; i < cs.Length; i++)
-                CreateBox($"Rune_{i}", parent, cs[i], new Vector3(0.36f, 0.04f, 0.36f), cornerMat, false);
+                CreateBox($"Rune_{i}", parent, cs[i], new Vector3(0.38f, 0.045f, 0.38f), cornerMat, false);
+
+            // Rotating glowing arcane magic-circle decal in the heart of every room!
+            if (_curMagicCircleMat != null)
+            {
+                var decal = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                decal.name = "MagicCircleDecal";
+                decal.transform.SetParent(parent, false);
+                decal.transform.localPosition = new Vector3(0f, 0.018f, 0f);
+                decal.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                decal.transform.localScale = new Vector3(4.8f, 4.8f, 1f);
+                var mr = decal.GetComponent<MeshRenderer>();
+                mr.sharedMaterial = _curMagicCircleMat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+                var col = decal.GetComponent<Collider>();
+                if (col != null) Destroy(col);
+            }
+        }
+
+        private void BuildWallBannersAndButtresses(Transform parent)
+        {
+            float zWall = RoomHalfD - 0.05f;
+            float[] buttressXs = { -7.6f, 7.6f };
+            for (int i = 0; i < buttressXs.Length; i++)
+                CreateBox($"WallButtress_{i}", parent, new Vector3(buttressXs[i], 1.55f, zWall), new Vector3(0.85f, 3.1f, 0.56f), _curTrim, false);
+
+            float[] bannerXs = { -5.5f, 5.5f };
+            for (int i = 0; i < bannerXs.Length; i++)
+            {
+                var b = new GameObject($"HangingBanner_{i}");
+                b.transform.SetParent(parent, false);
+                b.transform.localPosition = new Vector3(bannerXs[i], 2.55f, RoomHalfD - 0.14f);
+                CreateBox("CrossBar", b.transform, new Vector3(0f, 0.05f, 0f), new Vector3(1.12f, 0.10f, 0.14f), matGold, false);
+                CreateBox("Cloth", b.transform, new Vector3(0f, -0.68f, -0.02f), new Vector3(0.86f, 1.38f, 0.06f), _curBannerMat, false);
+                CreateBox("TrimBottom", b.transform, new Vector3(0f, -1.36f, -0.03f), new Vector3(0.92f, 0.12f, 0.08f), matGold, false);
+            }
+        }
+
+        private void BuildBrazier(Transform parent, Vector3 localPos)
+        {
+            var br = new GameObject("StandingBrazier");
+            br.transform.SetParent(parent, false);
+            br.transform.localPosition = localPos;
+            CreateBox("Base", br.transform, new Vector3(0f, 0.12f, 0f), new Vector3(1.05f, 0.24f, 1.05f), _curTrim, true);
+            CreateBox("Stem", br.transform, new Vector3(0f, 0.58f, 0f), new Vector3(0.46f, 0.72f, 0.46f), matTorchMetal, false);
+            CreateBox("Bowl", br.transform, new Vector3(0f, 1.02f, 0f), new Vector3(0.96f, 0.26f, 0.96f), matTorchMetal, false);
+
+            var ember = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            ember.name = "EmberCore";
+            ember.transform.SetParent(br.transform, false);
+            ember.transform.localPosition = new Vector3(0f, 1.24f, 0f);
+            ember.transform.localScale = new Vector3(0.56f, 0.44f, 0.56f);
+            ember.GetComponent<MeshRenderer>().sharedMaterial = _curFlame;
+            Destroy(ember.GetComponent<Collider>());
+
+            var lightGo = new GameObject("BrazierLight");
+            lightGo.transform.SetParent(br.transform, false);
+            lightGo.transform.localPosition = new Vector3(0f, 1.75f, 0f);
+            var pt = lightGo.AddComponent<Light>();
+            pt.type = LightType.Point;
+            pt.color = _curTorchLightCol;
+            pt.intensity = 4.2f;
+            pt.range = 9.5f;
+
+            br.AddComponent<TorchFlicker>().Bind(pt, ember.transform, 4.2f);
         }
 
         private void BuildPillar(Transform parent, Vector3 localPos)
@@ -992,15 +1117,27 @@ namespace BlobKnight
             p.transform.localPosition = localPos;
             var col = p.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, 1.1f, 0f);
-            col.size = new Vector3(1.50f, 2.2f, 1.50f);
+            col.size = new Vector3(1.56f, 2.2f, 1.56f);
 
-            CreateBox("Plinth", p.transform, new Vector3(0f, 0.17f, 0f), new Vector3(1.52f, 0.34f, 1.52f), _curTrim, false);
-            CreateBox("Shaft", p.transform, new Vector3(0f, 1.08f, 0f), new Vector3(1.20f, 1.60f, 1.20f), _currentStage.BiomeIndex == 0 ? matPropStone : _curWall, false);
-            CreateBox("Cap", p.transform, new Vector3(0f, 1.98f, 0f), new Vector3(1.48f, 0.26f, 1.48f), _curTrim, false);
+            // Multi-tiered carved dungeon pillar silhouette
+            CreateBox("PlinthBottom", p.transform, new Vector3(0f, 0.11f, 0f), new Vector3(1.62f, 0.22f, 1.62f), _curTrim, false);
+            CreateBox("PlinthTop", p.transform, new Vector3(0f, 0.29f, 0f), new Vector3(1.38f, 0.16f, 1.38f), _curTrim, false);
+            CreateBox("Shaft", p.transform, new Vector3(0f, 1.10f, 0f), new Vector3(1.12f, 1.52f, 1.12f), _currentStage.BiomeIndex == 0 ? matPropStone : _curWall, false);
+            CreateBox("RuneBelt", p.transform, new Vector3(0f, 1.12f, 0f), new Vector3(1.22f, 0.16f, 1.22f), _curAccent, false);
+            CreateBox("CapBottom", p.transform, new Vector3(0f, 1.93f, 0f), new Vector3(1.36f, 0.16f, 1.36f), _curTrim, false);
+            CreateBox("CapTop", p.transform, new Vector3(0f, 2.11f, 0f), new Vector3(1.56f, 0.22f, 1.56f), _curTrim, false);
 
-            // Biome accent detail on pillars (moss in Crypt, magma ember crystal in Magma, glowing star shard in Astral)
+            // Biome accent detail on pillars (moss in Crypt, glowing ember crystal in Magma, hovering shard in Astral)
             Material detailMat = _currentStage.BiomeIndex == 0 ? matPropMoss : _curAccent;
-            CreateBox("BiomeAccent", p.transform, new Vector3(0.44f, 0.42f, -0.44f), new Vector3(0.38f, 0.24f, 0.38f), detailMat, false);
+            if (_currentStage.BiomeIndex == 2)
+            {
+                var shard = CreateBox("AstralShard", p.transform, new Vector3(0f, 2.52f, 0f), new Vector3(0.32f, 0.42f, 0.32f), detailMat, false);
+                shard.transform.localRotation = Quaternion.Euler(25f, 45f, 0f);
+            }
+            else
+            {
+                CreateBox("BiomeAccent", p.transform, new Vector3(0.46f, 0.44f, -0.46f), new Vector3(0.40f, 0.26f, 0.40f), detailMat, false);
+            }
         }
 
         private void BuildCratePair(Transform parent, Vector3 localPos)

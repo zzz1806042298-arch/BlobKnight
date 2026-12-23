@@ -60,6 +60,19 @@ namespace BlobKnight
         public bool IsBoss => _archetype == EnemyArchetype.KingSlime
             || _archetype == EnemyArchetype.MagmaTitan
             || _archetype == EnemyArchetype.AstralArchmage;
+        public string BossDisplayTitle
+        {
+            get
+            {
+                switch (_archetype)
+                {
+                    case EnemyArchetype.KingSlime: return "皇冠史莱姆大王 · 幽蓝古堡霸主";
+                    case EnemyArchetype.MagmaTitan: return "熔岩巨蟹王 · 炙炎地心领主";
+                    case EnemyArchetype.AstralArchmage: return "星穹大法师 · 紫晶圣殿主宰";
+                    default: return _archetype.ToString();
+                }
+            }
+        }
         public int CurrentHp => _currentHp;
         public int MaxHp => _maxHp;
         public event Action<EnemyBase> Died;
@@ -197,12 +210,15 @@ namespace BlobKnight
                     Part(PrimitiveType.Cube, "CrownSpike1", _visualRoot, new Vector3(-0.24f, 1.74f, 0.20f), Vector3.zero, new Vector3(0.14f, 0.22f, 0.14f), matGold);
                     Part(PrimitiveType.Cube, "CrownSpike2", _visualRoot, new Vector3( 0.24f, 1.74f, 0.20f), Vector3.zero, new Vector3(0.14f, 0.22f, 0.14f), matGold);
                     Part(PrimitiveType.Cube, "CrownSpike3", _visualRoot, new Vector3( 0.00f, 1.78f, -0.24f), Vector3.zero, new Vector3(0.16f, 0.26f, 0.16f), matGold);
+                    Part(PrimitiveType.Sphere, "CrownGem", _visualRoot, new Vector3(0f, 1.62f, 0.36f), Vector3.zero, new Vector3(0.20f, 0.22f, 0.18f), matEyeGlow);
                     break;
 
                 case EnemyArchetype.MagmaTitan:
-                    // Armored volcanic crab-golem boss with twin fiery claws & magma core
+                    // Armored volcanic crab-golem boss with twin fiery claws, shoulder spikes & magma core
                     Part(PrimitiveType.Sphere, "Carapace", _visualRoot, new Vector3(0f, 0.82f, -0.05f), Vector3.zero, new Vector3(2.15f, 1.38f, 1.85f), matBoss);
                     Part(PrimitiveType.Cube, "ArmorPlateTop", _visualRoot, new Vector3(0f, 1.48f, -0.10f), new Vector3(8f, 0f, 0f), new Vector3(1.35f, 0.34f, 1.15f), matEyeDark);
+                    Part(PrimitiveType.Cube, "ShoulderSpikeL", _visualRoot, new Vector3(-0.78f, 1.56f, -0.18f), new Vector3(-16f, 0f, 26f), new Vector3(0.26f, 0.56f, 0.26f), matGold);
+                    Part(PrimitiveType.Cube, "ShoulderSpikeR", _visualRoot, new Vector3( 0.78f, 1.56f, -0.18f), new Vector3(-16f, 0f, -26f), new Vector3(0.26f, 0.56f, 0.26f), matGold);
                     Part(PrimitiveType.Sphere, "MagmaCore", _visualRoot, new Vector3(0f, 1.66f, -0.08f), Vector3.zero, new Vector3(0.58f, 0.42f, 0.58f), matGold);
                     // Twin giant glowing pincer claws
                     Part(PrimitiveType.Cube, "ArmL", _visualRoot, new Vector3(-1.26f, 0.68f, 0.48f), new Vector3(0f, -24f, 0f), new Vector3(0.46f, 0.46f, 1.15f), matBoss);
@@ -233,6 +249,8 @@ namespace BlobKnight
                     Part(PrimitiveType.Cube, "StarCrystalA", _orbitGroup, new Vector3(1.38f, 0f, 0f), new Vector3(45f, 45f, 0f), new Vector3(0.38f, 0.38f, 0.38f), matGold);
                     Part(PrimitiveType.Cube, "StarCrystalB", _orbitGroup, new Vector3(-1.38f, 0f, 0f), new Vector3(45f, 45f, 0f), new Vector3(0.38f, 0.38f, 0.38f), matEyeGlow);
                     Part(PrimitiveType.Cube, "StarCrystalC", _orbitGroup, new Vector3(0f, 0f, 1.38f), new Vector3(45f, 45f, 0f), new Vector3(0.34f, 0.34f, 0.34f), matGold);
+                    Part(PrimitiveType.Cube, "HaloRingA", _orbitGroup, new Vector3(0f, -0.98f, 0f), Vector3.zero, new Vector3(1.65f, 0.05f, 0.14f), matGold);
+                    Part(PrimitiveType.Cube, "HaloRingB", _orbitGroup, new Vector3(0f, -0.98f, 0f), new Vector3(0f, 90f, 0f), new Vector3(1.65f, 0.05f, 0.14f), matEyeGlow);
                     break;
 
                 default: // SlimeHopper

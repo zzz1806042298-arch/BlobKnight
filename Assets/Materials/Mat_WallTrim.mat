@@ -31,17 +31,25 @@ Material:
     m_Floats:
     - _BandSmoothness: 0.04
     - _BandThreshold: 0.08
+    - _GrainStrength: 0.035
+    - _GroundAOHeight: 0.65
+    - _GroundAOStrength: 0.26
     - _HighlightBoost: 0.11
     - _MidBandThreshold: 0.62
     - _OutlineWidth: 0.008
+    - _PulseAmp: 0
+    - _PulseSpeed: 0
     - _RimPower: 3.6
     - _RimStrength: 0.1
     - _ShadowStrength: 0.48
+    - _SpecSize: 0.11
+    - _SpecStrength: 0.22
     m_Colors:
     - _BaseColor: {r: 0.43137255, g: 0.39607844, b: 0.3529412, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _OutlineColor: {r: 0.105882354, g: 0.12156863, b: 0.18039216, a: 1}
     - _RimColor: {r: 1, g: 0.95686275, b: 0.83137256, a: 1}
     - _ShadowTint: {r: 0.105882354, g: 0.12156863, b: 0.18039216, a: 1}
+    - _SpecColor: {r: 1, g: 0.972549, b: 0.8901961, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
