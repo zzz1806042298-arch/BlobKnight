@@ -1047,6 +1047,10 @@ namespace BlobKnight
 
         private void SetCrossLaserVisual(bool active, float width)
         {
+            var laserMpb = new MaterialPropertyBlock();
+            laserMpb.SetColor(BaseColorId, Palette.FrostGlow);
+            laserMpb.SetColor(EmissionId, _crossLaserPhase == 2 ? Palette.FrostGlow * 1.75f : Palette.FrostIce * 0.85f);
+
             if (_laserBeamObj != null)
             {
                 _laserBeamObj.SetActive(active);
@@ -1054,6 +1058,8 @@ namespace BlobKnight
                 {
                     _laserBeamObj.transform.rotation = Quaternion.Euler(0f, _crossLaserYaw, 0f);
                     _laserBeamObj.transform.localScale = new Vector3(width, width, 22f);
+                    var mr = _laserBeamObj.GetComponent<MeshRenderer>();
+                    if (mr != null) mr.SetPropertyBlock(laserMpb);
                 }
             }
             if (_laserBeamObj2 != null)
@@ -1063,6 +1069,8 @@ namespace BlobKnight
                 {
                     _laserBeamObj2.transform.rotation = Quaternion.Euler(0f, _crossLaserYaw + 90f, 0f);
                     _laserBeamObj2.transform.localScale = new Vector3(width, width, 22f);
+                    var mr2 = _laserBeamObj2.GetComponent<MeshRenderer>();
+                    if (mr2 != null) mr2.SetPropertyBlock(laserMpb);
                 }
             }
         }

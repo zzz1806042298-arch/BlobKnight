@@ -8,6 +8,9 @@ namespace BlobKnight
     /// </summary>
     public class GroundHazardRing : MonoBehaviour
     {
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+
         private float _radius;
         private float _delay;
         private float _elapsed;
@@ -35,23 +38,41 @@ namespace BlobKnight
             p.y = 0f;
             transform.position = p;
 
-            // Outer telegraph ring
-            var outer = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            outer.name = "OuterRing";
-            outer.transform.SetParent(transform, false);
-            outer.transform.localPosition = new Vector3(0f, 0.025f, 0f);
-            outer.transform.localScale = new Vector3(_radius * 2f, 0.02f, _radius * 2f);
-            if (matRing != null) outer.GetComponent<MeshRenderer>().sharedMaterial = matRing;
-            var outerCol = outer.GetComponent<Collider>();
-            if (outerCol != null) Destroy(outerCol);
+            // 12-segment hollow perimeter ring so tiles, traps, and hero stay crisp inside the telegraph!
+            var ringMpb = new MaterialPropertyBlock();
+            ringMpb.SetColor(BaseColorId, _sparkColor);
+            ringMpb.SetColor(EmissionId, _sparkColor * 1.15f);
+            const int segCount = 12;
+            float segLen = (2f * Mathf.PI * _radius / segCount) * 1.08f;
+            for (int i = 0; i < segCount; i++)
+            {
+                float ang = (360f / segCount) * i;
+                float rad = ang * Mathf.Deg2Rad;
+                var seg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                seg.name = $"RingSeg_{i}";
+                seg.transform.SetParent(transform, false);
+                seg.transform.localPosition = new Vector3(Mathf.Sin(rad) * _radius, 0.03f, Mathf.Cos(rad) * _radius);
+                seg.transform.localRotation = Quaternion.Euler(0f, ang, 0f);
+                seg.transform.localScale = new Vector3(segLen, 0.035f, 0.14f);
+                var segMr = seg.GetComponent<MeshRenderer>();
+                if (matRing != null) segMr.sharedMaterial = matRing;
+                segMr.SetPropertyBlock(ringMpb);
+                var segCol = seg.GetComponent<Collider>();
+                if (segCol != null) Destroy(segCol);
+            }
 
-            // Inner expanding charge disc
+            // Inner expanding charge disc with softer tinted emission so overlapping rings never blow out
             var inner = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             inner.name = "InnerCharge";
             inner.transform.SetParent(transform, false);
-            inner.transform.localPosition = new Vector3(0f, 0.036f, 0f);
-            inner.transform.localScale = new Vector3(0.2f, 0.025f, 0.2f);
-            if (matFill != null) inner.GetComponent<MeshRenderer>().sharedMaterial = matFill;
+            inner.transform.localPosition = new Vector3(0f, 0.018f, 0f);
+            inner.transform.localScale = new Vector3(0.2f, 0.014f, 0.2f);
+            var innerMr = inner.GetComponent<MeshRenderer>();
+            if (matFill != null) innerMr.sharedMaterial = matFill;
+            var fillMpb = new MaterialPropertyBlock();
+            fillMpb.SetColor(BaseColorId, _sparkColor * 0.55f);
+            fillMpb.SetColor(EmissionId, _sparkColor * 0.35f);
+            innerMr.SetPropertyBlock(fillMpb);
             var innerCol = inner.GetComponent<Collider>();
             if (innerCol != null) Destroy(innerCol);
             _innerFill = inner.transform;
